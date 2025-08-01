@@ -8,6 +8,10 @@ import { ArrowRight, Play, Volume2, Zap, Music } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import neonVoltageData from '@/data/neon-voltage-data';
 import { heroVariants } from '@/lib/variants/hero-variants';
+import { useConfigurableGSAP } from '@/hooks/gsap/use-configurable-gsap';
+import { useResponsiveAnimation } from '@/hooks/gsap/use-responsive-animation';
+import { getPresetById, presetToConfig } from '@/lib/gsap/presets';
+import type { GSAPConfig } from '@/types/animation';
 // import { useCustomizationStore } from '@/lib/store/customization-store';
 
 interface NeonVoltageHeroProps {
@@ -17,6 +21,10 @@ interface NeonVoltageHeroProps {
   showVolumeControl?: boolean;
   onCtaClick?: () => void;
   onSecondaryCtaClick?: () => void;
+  // Animation configuration props
+  animationEnabled?: boolean;
+  customAnimations?: GSAPConfig[];
+  usePresetAnimations?: boolean;
 }
 
 export function NeonVoltageHero({
@@ -26,6 +34,9 @@ export function NeonVoltageHero({
   showVolumeControl = true,
   onCtaClick,
   onSecondaryCtaClick,
+  animationEnabled = true,
+  customAnimations,
+  usePresetAnimations = true,
 }: NeonVoltageHeroProps) {
   const { themeConfig } = useTheme();
   // const { heroCustomization, colorCustomization, activeGenre } = useCustomizationStore();
@@ -47,14 +58,135 @@ export function NeonVoltageHero({
   const ctaRef = useRef<HTMLDivElement>(null);
   const backgroundRef = useRef<HTMLDivElement>(null);
 
-  // GSAP animation setup (placeholder for future implementation)
+  // Create animation configurations
+  const createAnimationConfigs = (): GSAPConfig[] => {
+    if (customAnimations) return customAnimations;
+    if (!usePresetAnimations) return [];
+
+    const configs: GSAPConfig[] = [];
+
+    // Hero title entrance animation based on genre
+    const titlePreset = getPresetById(`${activeGenre}-hero-entrance`) || getPresetById('hero-title-entrance');
+    if (titlePreset) {
+      configs.push(presetToConfig(titlePreset, '[data-hero-title]', {
+        id: 'hero-title-animation',
+        name: 'Hero Title Animation',
+      }));
+    }
+
+    // Subtitle animation
+    configs.push({
+      id: 'hero-subtitle-animation',
+      name: 'Hero Subtitle Animation',
+      selector: '[data-hero-subtitle]',
+      trigger: { type: 'load', delay: 0.3 },
+      from: { opacity: 0, y: 20, skewY: 2 },
+      to: { opacity: 1, y: 0, skewY: 0, duration: 0.8, ease: 'power2.out' },
+    });
+
+    // Description animation
+    configs.push({
+      id: 'hero-description-animation',
+      name: 'Hero Description Animation',
+      selector: '[data-hero-description]',
+      trigger: { type: 'load', delay: 0.6 },
+      from: { opacity: 0, y: 15 },
+      to: { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' },
+    });
+
+    // CTA buttons animation
+    const ctaPreset = getPresetById('hero-cta-sequence');
+    if (ctaPreset) {
+      configs.push(presetToConfig(ctaPreset, '[data-hero-cta]', {
+        id: 'hero-cta-animation',
+        name: 'Hero CTA Animation',
+        trigger: { type: 'load', delay: 0.9 },
+      }));
+    }
+
+    // Background parallax if video
+    if (heroCustomization.backgroundType === 'video') {
+      configs.push({
+        id: 'hero-background-parallax',
+        name: 'Hero Background Parallax',
+        selector: '[data-hero-background]',
+        trigger: { type: 'scroll' },
+        to: { yPercent: -25 },
+        scrollTrigger: {
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: 1,
+        },
+      });
+    }
+
+    return configs;
+  };
+
+  // Setup responsive animation configurations
+  const responsiveAnimation = useResponsiveAnimation({
+    baseConfig: createAnimationConfigs()[0] || {
+      id: 'hero-fallback',
+      name: 'Hero Fallback',
+      selector: '[data-hero-title]',
+      trigger: { type: 'load' },
+      to: { opacity: 1 },
+    },
+    configs: {
+      mobile: {
+        timeline: { duration: 0.6, stagger: { each: 0.08 } },
+        to: { y: 0, scale: 1 },
+        from: { y: 20, scale: 0.95 },
+      },
+      tablet: {
+        timeline: { duration: 0.8, stagger: { each: 0.1 } },
+        to: { y: 0, scale: 1 },
+        from: { y: 30, scale: 0.9 },
+      },
+      desktop: {
+        timeline: { duration: 1.0, stagger: { each: 0.12 } },
+        to: { y: 0, scale: 1 },
+        from: { y: 40, scale: 0.85 },
+      },
+    },
+  });
+
+  // Main animation hook for all hero animations
+  const heroAnimation = useConfigurableGSAP({
+    config: createAnimationConfigs(),
+    enabled: animationEnabled,
+    autoPlay: true,
+    debug: process.env.NODE_ENV === 'development',
+  });
+
+  // Performance optimization effect
   useEffect(() => {
-    if (heroRef.current) {
+    if (heroRef.current && animationEnabled) {
       // Optimize for GSAP animations
       heroRef.current.style.willChange = 'transform';
       heroRef.current.style.backfaceVisibility = 'hidden';
+      
+      // Force GPU acceleration for child elements
+      const animatedElements = [titleRef.current, subtitleRef.current, descriptionRef.current, ctaRef.current];
+      animatedElements.forEach(el => {
+        if (el) {
+          el.style.willChange = 'transform, opacity';
+          el.style.backfaceVisibility = 'hidden';
+        }
+      });
     }
-  }, []);
+
+    return () => {
+      // Cleanup will-change to save GPU memory
+      if (heroRef.current) {
+        heroRef.current.style.willChange = 'auto';
+        const animatedElements = [titleRef.current, subtitleRef.current, descriptionRef.current, ctaRef.current];
+        animatedElements.forEach(el => {
+          if (el) el.style.willChange = 'auto';
+        });
+      }
+    };
+  }, [animationEnabled]);
 
   // Generate hero variant classes
   const heroClasses = heroVariants({
@@ -85,6 +217,7 @@ export function NeonVoltageHero({
       <div
         ref={backgroundRef}
         className="absolute inset-0 z-0"
+        data-hero-background
       >
         {heroCustomization.backgroundType === 'video' && backgroundVideo ? (
           <video
@@ -131,6 +264,7 @@ export function NeonVoltageHero({
           {/* Main Title */}
           <h1
             ref={titleRef}
+            data-hero-title
             className={cn(
               'text-4xl font-heading font-bold tracking-tighter',
               'sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl',
@@ -162,6 +296,7 @@ export function NeonVoltageHero({
           {/* Tagline */}
           <p
             ref={subtitleRef}
+            data-hero-subtitle
             className="text-xl sm:text-2xl text-white/90 font-medium tracking-wide"
             style={{
               fontFamily: 'Rajdhani, system-ui, sans-serif',
@@ -174,6 +309,7 @@ export function NeonVoltageHero({
           {/* Description */}
           <p
             ref={descriptionRef}
+            data-hero-description
             className="mx-auto max-w-2xl text-lg text-white/80 leading-relaxed"
             style={{
               fontFamily: 'Rajdhani, system-ui, sans-serif',
@@ -228,6 +364,7 @@ export function NeonVoltageHero({
           {/* Call to Action Buttons */}
           <div
             ref={ctaRef}
+            data-hero-cta
             className="flex flex-col sm:flex-row gap-4 justify-center"
           >
             <Button

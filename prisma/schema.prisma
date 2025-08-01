@@ -1,0 +1,484 @@
+// Multi-tenant Band Website Platform Schema
+// Production-ready with security, performance, and scalability in mind
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== TENANT & AUTH MODELS ====================
+
+model Tenant {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique // URL-safe identifier (e.g., "darkside-band")
+  domain          String?  @unique // Custom domain (optional)
+  status          TenantStatus @default(ACTIVE)
+  subscription    SubscriptionTier @default(BASIC)
+  
+  // Metadata
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relationships
+  users           TenantUser[]
+  band            Band?
+  animations      AnimationConfig[]
+  components      ComponentConfig[]
+  themes          ThemeConfig[]
+  
+  @@map("tenants")
+  @@index([slug])
+  @@index([domain])
+  @@index([status])
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  hashedPassword  String
+  name            String?
+  avatarUrl       String?
+  
+  // Auth & Security
+  emailVerified   DateTime?
+  isActive        Boolean  @default(true)
+  lastLoginAt     DateTime?
+  
+  // Metadata
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relationships
+  tenantAccess    TenantUser[]
+  sessions        UserSession[]
+  
+  @@map("users")
+  @@index([email])
+  @@index([isActive])
+}
+
+model TenantUser {
+  id        String     @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      UserRole   @default(MEMBER)
+  
+  // Permissions & Access
+  permissions Json?    // Granular permissions JSON
+  isActive    Boolean  @default(true)
+  
+  // Metadata
+  joinedAt    DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, userId])
+  @@map("tenant_users")
+  @@index([tenantId])
+  @@index([userId])
+  @@index([role])
+}
+
+model UserSession {
+  id          String   @id @default(cuid())
+  userId      String
+  token       String   @unique
+  expiresAt   DateTime
+  ipAddress   String?
+  userAgent   String?
+  
+  createdAt   DateTime @default(now())
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("user_sessions")
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+}
+
+// ==================== BAND CONTENT MODELS ====================
+
+model Band {
+  id          String   @id @default(cuid())
+  tenantId    String   @unique
+  
+  // Basic Info
+  name        String
+  slug        String   @unique // URL-safe version of band name
+  genre       String[]
+  location    String?
+  description String?
+  bio         String?  // Longer biography
+  
+  // Media
+  logoUrl     String?
+  bannerUrl   String?
+  heroVideoUrl String?
+  
+  // Contact & Social
+  email       String?
+  phone       String?
+  website     String?
+  
+  // Status & Metadata
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  members     BandMember[]
+  albums      Album[]
+  tours       Tour[]
+  socialMedia SocialMedia[]
+  
+  @@map("bands")
+  @@index([tenantId])
+  @@index([slug])
+  @@index([isActive])
+}
+
+model BandMember {
+  id          String   @id @default(cuid())
+  bandId      String
+  
+  // Member Info
+  name        String
+  stageName   String?
+  role        String   // e.g., "Lead Vocals", "Guitar", "Drums"
+  bio         String?
+  
+  // Media
+  photoUrl    String?
+  
+  // Status & Ordering
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  
+  // Metadata
+  joinedAt    DateTime @default(now())
+  leftAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  band        Band     @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  socialMedia SocialMedia[]
+  
+  @@map("band_members")
+  @@index([bandId])
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  bandId      String
+  
+  // Album Info
+  title       String
+  slug        String
+  description String?
+  releaseDate DateTime?
+  genre       String[]
+  
+  // Media & Links
+  coverUrl    String?
+  spotifyUrl  String?
+  appleUrl    String?
+  youtubeUrl  String?
+  
+  // Status & Metadata
+  isPublished Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  band        Band     @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  tracks      Track[]
+  
+  @@unique([bandId, slug])
+  @@map("albums")
+  @@index([bandId])
+  @@index([isPublished])
+  @@index([releaseDate])
+  @@index([sortOrder])
+}
+
+model Track {
+  id          String   @id @default(cuid())
+  albumId     String
+  
+  // Track Info
+  title       String
+  duration    Int?     // Duration in seconds
+  trackNumber Int
+  
+  // Media & Links
+  audioUrl    String?
+  lyricsUrl   String?
+  spotifyUrl  String?
+  youtubeUrl  String?
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  album       Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  
+  @@unique([albumId, trackNumber])
+  @@map("tracks")
+  @@index([albumId])
+  @@index([trackNumber])
+}
+
+model Tour {
+  id          String   @id @default(cuid())
+  bandId      String
+  
+  // Tour Info
+  name        String
+  description String?
+  startDate   DateTime?
+  endDate     DateTime?
+  
+  // Status & Metadata
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  band        Band     @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  shows       Show[]
+  
+  @@map("tours")
+  @@index([bandId])
+  @@index([isActive])
+  @@index([startDate])
+}
+
+model Show {
+  id          String   @id @default(cuid())
+  tourId      String
+  
+  // Show Info
+  venue       String
+  city        String
+  country     String
+  address     String?
+  date        DateTime
+  doors       String?  // e.g., "7:00 PM"
+  showTime    String?  // e.g., "8:00 PM"
+  
+  // Ticketing
+  ticketUrl   String?
+  ticketPrice String?
+  ticketStatus TicketStatus @default(AVAILABLE)
+  
+  // Status & Metadata
+  isCancelled Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  
+  @@map("shows")
+  @@index([tourId])
+  @@index([date])
+  @@index([city])
+  @@index([ticketStatus])
+  @@index([isCancelled])
+}
+
+model SocialMedia {
+  id          String   @id @default(cuid())
+  
+  // Polymorphic relationships (either band or member)
+  bandId      String?
+  memberId    String?
+  
+  // Social Info
+  platform    SocialPlatform
+  handle      String
+  url         String
+  followers   Int?
+  
+  // Status & Metadata
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  band        Band?      @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  member      BandMember? @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  
+  @@map("social_media")
+  @@index([bandId])
+  @@index([memberId])
+  @@index([platform])
+  @@index([isActive])
+}
+
+// ==================== CONFIGURATION MODELS ====================
+
+model AnimationConfig {
+  id          String   @id @default(cuid())
+  tenantId    String
+  
+  // Configuration Info
+  name        String   // Human-readable name
+  component   String   // Component identifier (e.g., "hero", "gallery")
+  variant     String?  // Component variant (e.g., "fade", "slide")
+  
+  // GSAP Configuration (JSON)
+  config      Json     // Complete GSAP animation configuration
+  
+  // Version Control
+  version     Int      @default(1)
+  isActive    Boolean  @default(true)
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, component, variant])
+  @@map("animation_configs")
+  @@index([tenantId])
+  @@index([component])
+  @@index([isActive])
+}
+
+model ComponentConfig {
+  id          String   @id @default(cuid())
+  tenantId    String
+  
+  // Configuration Info
+  component   String   // Component identifier
+  variant     String?  // Variant name
+  section     String?  // Page section (e.g., "header", "footer", "hero")
+  
+  // ReactBits Configuration (JSON)
+  config      Json     // Complete component configuration
+  
+  // Layout & Styling
+  styles      Json?    // Custom CSS/Tailwind overrides
+  responsive  Json?    // Responsive breakpoint configurations
+  
+  // Version Control
+  version     Int      @default(1)
+  isActive    Boolean  @default(true)
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, component, variant, section])
+  @@map("component_configs")
+  @@index([tenantId])
+  @@index([component])
+  @@index([section])
+  @@index([isActive])
+}
+
+model ThemeConfig {
+  id          String   @id @default(cuid())
+  tenantId    String
+  
+  // Theme Info
+  name        String
+  description String?
+  
+  // Color System
+  colors      Json     // Complete color palette configuration
+  typography  Json     // Typography system configuration
+  spacing     Json?    // Spacing scale overrides
+  borders     Json?    // Border radius, width configurations
+  shadows     Json?    // Shadow system configuration
+  
+  // Brand Assets
+  logo        Json?    // Logo configurations (light/dark variants)
+  favicon     String?  // Favicon URL
+  
+  // Custom CSS
+  customCss   String?  // Additional CSS overrides
+  
+  // Version Control
+  version     Int      @default(1)
+  isActive    Boolean  @default(true)
+  isDefault   Boolean  @default(false)
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@map("theme_configs")
+  @@index([tenantId])
+  @@index([isActive])
+  @@index([isDefault])
+}
+
+// ==================== ENUMS ====================
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  PENDING
+}
+
+enum SubscriptionTier {
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  EDITOR
+  MEMBER
+  VIEWER
+}
+
+enum TicketStatus {
+  AVAILABLE
+  SOLD_OUT
+  CANCELLED
+  POSTPONED
+}
+
+enum SocialPlatform {
+  FACEBOOK
+  INSTAGRAM
+  TWITTER
+  YOUTUBE
+  SPOTIFY
+  APPLE_MUSIC
+  SOUNDCLOUD
+  BANDCAMP
+  TIKTOK
+  LINKEDIN
+  WEBSITE
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { ThemeSelector } from '@/components/ui/theme-selector';
-import NeonVoltageHero from '@/components/sections/neon-voltage-hero';
+import { NeonVoltageHeroSection } from '@/components/sections/enhanced-hero-section';
 // import { CustomizationPanel } from '@/components/admin/customization-panel';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Music, Calendar, Users, Play, Instagram, Youtube, Volume2 } from 'lucide-react';
@@ -34,8 +34,8 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Neon Voltage Hero Section */}
-      <NeonVoltageHero 
+      {/* Enhanced Neon Voltage Hero Section with ReactBits Effects */}
+      <NeonVoltageHeroSection 
         onCtaClick={() => console.log('Listen Now clicked')}
         onSecondaryCtaClick={() => console.log('Tour Dates clicked')}
       />
