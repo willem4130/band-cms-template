@@ -101,61 +101,11 @@ export async function withTransaction<T>(
   });
 }
 
-// Utility functions for common operations
-export const dbUtils = {
-  // Generate unique slug
-  async generateUniqueSlug(
-    model: string,
-    baseSlug: string,
-    tenantId?: string
-  ): Promise<string> {
-    let slug = baseSlug;
-    let counter = 1;
+// Import typed utilities for type-safe dynamic model access
+import { typedDbUtils } from './typed-utils';
 
-    while (true) {
-      const where = tenantId 
-        ? { slug, tenantId }
-        : { slug };
-
-      // @ts-ignore - Dynamic model access
-      const existing = await db[model].findFirst({ where });
-
-      if (!existing) {
-        return slug;
-      }
-
-      slug = `${baseSlug}-${counter}`;
-      counter++;
-    }
-  },
-
-  // Soft delete (if needed)
-  async softDelete(model: string, id: string): Promise<void> {
-    // @ts-ignore - Dynamic model access
-    await db[model].update({
-      where: { id },
-      data: { deletedAt: new Date() },
-    });
-  },
-
-  // Count records with filters
-  async countWithFilters(
-    model: string,
-    filters: Record<string, any>
-  ): Promise<number> {
-    // @ts-ignore - Dynamic model access
-    return await db[model].count({ where: filters });
-  },
-
-  // Pagination helper
-  getPaginationParams(page: number = 1, limit: number = 10) {
-    const skip = (page - 1) * limit;
-    return {
-      skip,
-      take: limit,
-    };
-  },
-};
+// Re-export typed utilities as dbUtils for backward compatibility
+export const dbUtils = typedDbUtils;
 
 // Export types for use in other files
 export type DatabaseClient = typeof db;
