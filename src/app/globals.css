@@ -1,26 +1,342 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+/* Base CSS Variables for shadcn/ui compatibility */
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
+    --accent: 0 0% 96%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 0 0% 9%;
+    --radius: 0.5rem;
+    
+    /* Typography System - Default (Universal) */
+    --font-sans: var(--font-body-primary);
+    --font-heading: var(--font-pop-display);
+    --font-mono: var(--font-mono);
+    --font-display: var(--font-pop-display);
+    --font-accent: var(--font-pop-display);
+    
+    /* Typography Scale Variables */
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 1.875rem;
+    --font-size-4xl: 2.25rem;
+    --font-size-5xl: 3rem;
+    --font-size-6xl: 3.75rem;
+    --font-size-7xl: 4.5rem;
+    --font-size-8xl: 6rem;
+    
+    /* Line Height Scale */
+    --line-height-none: 1;
+    --line-height-tight: 1.25;
+    --line-height-snug: 1.375;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.625;
+    --line-height-loose: 2;
+    
+    /* Default genre theme (neutral) */
+    --genre-primary: 0 0% 9%;
+    --genre-secondary: 0 0% 96%;
+    --genre-accent: 0 0% 90%;
+    --genre-background: 0 0% 100%;
+    --genre-foreground: 0 0% 9%;
+  }
+
+  .dark {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 4%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 4%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 64%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 0 0% 83%;
+    
+    /* Dark mode genre defaults */
+    --genre-primary: 0 0% 98%;
+    --genre-secondary: 0 0% 15%;
+    --genre-accent: 0 0% 25%;
+    --genre-background: 0 0% 4%;
+    --genre-foreground: 0 0% 98%;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Music Genre Themes */
+@layer base {
+  /* Rock/Metal Theme */
+  .theme-rock {
+    --genre-primary: 0 72% 51%; /* Deep red */
+    --genre-secondary: 0 0% 8%; /* Almost black */
+    --genre-accent: 220 89% 59%; /* Electric blue */
+    --genre-background: 0 0% 6%;
+    --genre-foreground: 0 0% 95%;
+    
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 15%;
+    --accent: 220 89% 59%;
+    
+    /* Rock Typography */
+    --font-display: var(--font-rock-display);
+    --font-heading: var(--font-rock-display);
+    --font-accent: var(--font-rock-accent);
+    --font-sans: var(--font-body-primary);
+  }
+  
+  .theme-rock.dark {
+    --genre-primary: 0 84% 60%;
+    --genre-secondary: 0 0% 10%;
+    --genre-accent: 220 100% 70%;
+  }
+
+  /* Electronic/DJ Theme */
+  .theme-electronic {
+    --genre-primary: 280 100% 70%; /* Neon purple */
+    --genre-secondary: 0 0% 8%;
+    --genre-accent: 180 100% 50%; /* Cyan */
+    --genre-background: 0 0% 4%;
+    --genre-foreground: 0 0% 98%;
+    
+    --primary: 280 100% 70%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 12%;
+    --accent: 180 100% 50%;
+    
+    /* Electronic Typography */
+    --font-display: var(--font-electronic-display);
+    --font-heading: var(--font-electronic-display);
+    --font-accent: var(--font-electronic-display);
+    --font-sans: var(--font-body-primary);
+  }
+  
+  .theme-electronic.dark {
+    --genre-primary: 280 100% 80%;
+    --genre-accent: 180 100% 60%;
+  }
+
+  /* Jazz Theme */
+  .theme-jazz {
+    --genre-primary: 45 90% 60%; /* Warm gold */
+    --genre-secondary: 30 25% 25%; /* Warm brown */
+    --genre-accent: 220 25% 60%; /* Muted blue */
+    --genre-background: 35 20% 95%;
+    --genre-foreground: 30 25% 15%;
+    
+    --primary: 45 90% 60%;
+    --primary-foreground: 30 25% 15%;
+    --secondary: 35 15% 85%;
+    --accent: 220 25% 60%;
+    --background: 35 20% 98%;
+    --foreground: 30 25% 15%;
+    
+    /* Jazz Typography */
+    --font-display: var(--font-classical-display);
+    --font-heading: var(--font-classical-display);
+    --font-accent: var(--font-jazz-accent);
+    --font-sans: var(--font-body-secondary);
+  }
+  
+  .theme-jazz.dark {
+    --genre-background: 30 25% 8%;
+    --genre-foreground: 35 20% 90%;
+    --background: 30 25% 6%;
+    --foreground: 35 20% 95%;
+  }
+
+  /* Classical Theme */
+  .theme-classical {
+    --genre-primary: 260 60% 50%; /* Royal purple */
+    --genre-secondary: 45 30% 85%; /* Cream */
+    --genre-accent: 15 80% 60%; /* Gold accent */
+    --genre-background: 45 40% 98%;
+    --genre-foreground: 260 25% 15%;
+    
+    --primary: 260 60% 50%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 45 30% 90%;
+    --accent: 15 80% 60%;
+    --background: 45 40% 99%;
+    --foreground: 260 25% 10%;
+    
+    /* Classical Typography */
+    --font-display: var(--font-classical-display);
+    --font-heading: var(--font-classical-display);
+    --font-accent: var(--font-classical-display);
+    --font-sans: var(--font-body-secondary);
+  }
+  
+  .theme-classical.dark {
+    --genre-background: 260 25% 8%;
+    --genre-foreground: 45 40% 95%;
+    --background: 260 25% 6%;
+    --foreground: 45 40% 98%;
+  }
+
+  /* Pop Theme */
+  .theme-pop {
+    --genre-primary: 320 85% 60%; /* Bright pink */
+    --genre-secondary: 200 100% 85%; /* Light blue */
+    --genre-accent: 60 100% 60%; /* Bright yellow */
+    --genre-background: 0 0% 99%;
+    --genre-foreground: 0 0% 10%;
+    
+    --primary: 320 85% 60%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 200 80% 90%;
+    --accent: 60 100% 70%;
+    
+    /* Pop Typography */
+    --font-display: var(--font-pop-display);
+    --font-heading: var(--font-pop-display);
+    --font-accent: var(--font-pop-display);
+    --font-sans: var(--font-body-primary);
+  }
+  
+  .theme-pop.dark {
+    --genre-primary: 320 85% 70%;
+    --genre-secondary: 200 60% 25%;
+    --genre-accent: 60 100% 65%;
+    --genre-background: 0 0% 6%;
+    --genre-foreground: 0 0% 95%;
+  }
+}
+
+/* Global Styles */
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-secondary;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground rounded-full;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-foreground;
+  }
+}
+
+/* Animation utilities */
+@layer utilities {
+  .animate-in {
+    animation-duration: 0.5s;
+    animation-fill-mode: both;
+  }
+  
+  .fade-in {
+    animation-name: fadeIn;
+  }
+  
+  .slide-in-from-bottom {
+    animation-name: slideInFromBottom;
+  }
+  
+  .slide-in-from-left {
+    animation-name: slideInFromLeft;
+  }
+  
+  .slide-in-from-right {
+    animation-name: slideInFromRight;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideInFromBottom {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

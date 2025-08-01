@@ -1,102 +1,165 @@
-import Image from "next/image";
+import { ThemeSelector } from '@/components/ui/theme-selector';
+import { GSAPHero } from '@/components/animations/gsap-hero';
+import { GSAPFeaturesSection, GSAPTextSection, GSAPMusicCard, GSAPPerformanceMonitor } from '@/components/animations/gsap-section';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Music, Palette, Zap, Users, Star, ArrowRight } from 'lucide-react';
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="min-h-screen bg-background">
+      {/* GSAP Performance Monitor (Development Only) */}
+      <GSAPPerformanceMonitor />
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {/* Header with Theme Selector */}
+      <header className="absolute top-0 left-0 right-0 z-50 border-b border-white/10 bg-black/20 backdrop-blur supports-[backdrop-filter]:bg-black/10">
+        <div className="container flex h-16 items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Music className="h-6 w-6 text-white" />
+            <span className="font-heading text-xl font-bold text-white">MusicTemplate</span>
+          </div>
+          <ThemeSelector compact />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      </header>
+
+      {/* GSAP-Powered Hero Section */}
+      <GSAPHero
+        title="Professional Music Website Template"
+        subtitle="Built for the Music Industry"
+        description="Create stunning, customizable websites for musicians, bands, DJs, and music industry professionals. Built with Next.js 15, GSAP animations, and optimized for performance."
+        showPlayButton={false}
+        overlayOpacity={0.6}
+        minHeight="100vh"
+        enableParallax={true}
+        animationIntensity="medium"
+      />
+
+      {/* GSAP-Animated Features Section */}
+      <section className="py-20 bg-muted/30">
+        <div className="container">
+          <GSAPTextSection>
+            <div className="mx-auto max-w-2xl text-center space-y-4 mb-16">
+              <h2 className="text-3xl font-heading font-bold tracking-tighter sm:text-4xl">
+                Built for the Music Industry
+              </h2>
+              <p className="text-lg text-muted-foreground">
+                Everything you need to create a professional online presence for your music career.
+              </p>
+            </div>
+          </GSAPTextSection>
+
+          <GSAPFeaturesSection className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            <GSAPMusicCard>
+              <Card className="h-full hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <Palette className="h-8 w-8 text-primary mb-2" />
+                  <CardTitle>Genre-Specific Themes</CardTitle>
+                  <CardDescription>
+                    5 professionally designed themes tailored for different music genres: Rock, Electronic, Jazz, Classical, and Pop.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </GSAPMusicCard>
+
+            <GSAPMusicCard>
+              <Card className="h-full hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <Zap className="h-8 w-8 text-primary mb-2" />
+                  <CardTitle>GSAP Animations</CardTitle>
+                  <CardDescription>
+                    Professional-grade animations with GSAP. Smooth parallax, scroll-triggered effects, and genre-specific motion design.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </GSAPMusicCard>
+
+            <GSAPMusicCard>
+              <Card className="h-full hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <Users className="h-8 w-8 text-primary mb-2" />
+                  <CardTitle>30-Minute Setup</CardTitle>
+                  <CardDescription>
+                    Customize everything for your clients in under 30 minutes. Perfect for agencies and freelancers.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </GSAPMusicCard>
+
+            <GSAPMusicCard>
+              <Card className="h-full hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <Star className="h-8 w-8 text-primary mb-2" />
+                  <CardTitle>Professional Design</CardTitle>
+                  <CardDescription>
+                    Carefully crafted components with attention to typography, spacing, and visual hierarchy.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </GSAPMusicCard>
+
+            <GSAPMusicCard>
+              <Card className="h-full hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <Music className="h-8 w-8 text-primary mb-2" />
+                  <CardTitle>Music-Focused Features</CardTitle>
+                  <CardDescription>
+                    Audio players, waveform visualizers, event calendars, and booking forms built specifically for musicians.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </GSAPMusicCard>
+
+            <GSAPMusicCard>
+              <Card className="h-full hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <Zap className="h-8 w-8 text-primary mb-2" />
+                  <CardTitle>Modern Tech Stack</CardTitle>
+                  <CardDescription>
+                    Next.js 15, TypeScript, Tailwind CSS, shadcn/ui, GSAP animations, and more cutting-edge technologies.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </GSAPMusicCard>
+          </GSAPFeaturesSection>
+        </div>
+      </section>
+
+      {/* GSAP-Animated Theme Customization Section */}
+      <section className="py-20">
+        <div className="container">
+          <div className="mx-auto max-w-4xl">
+            <GSAPTextSection>
+              <div className="text-center space-y-4 mb-12">
+                <h2 className="text-3xl font-heading font-bold tracking-tighter sm:text-4xl">
+                  Customize Your Style
+                </h2>
+                <p className="text-lg text-muted-foreground">
+                  Try different music genre themes and see how they transform the entire experience with smooth GSAP animations.
+                </p>
+              </div>
+            </GSAPTextSection>
+            
+            <GSAPTextSection delay={0.3}>
+              <ThemeSelector className="mx-auto max-w-2xl" />
+            </GSAPTextSection>
+          </div>
+        </div>
+      </section>
+
+      {/* GSAP-Animated Footer */}
+      <footer className="border-t border-border/40 py-12">
+        <div className="container">
+          <GSAPTextSection>
+            <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+              <div className="flex items-center gap-2">
+                <Music className="h-5 w-5 text-primary" />
+                <span className="font-heading font-semibold">MusicTemplate</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Built with Next.js 15, TypeScript, Tailwind CSS, and GSAP. Perfect for music professionals.
+              </p>
+            </div>
+          </GSAPTextSection>
+        </div>
       </footer>
     </div>
   );
