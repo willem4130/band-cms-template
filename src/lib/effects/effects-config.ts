@@ -28,6 +28,9 @@ class PerformanceMonitor {
   }
 
   update(): void {
+    // Only run in browser environment
+    if (typeof window === 'undefined') return;
+    
     this.frameCount++;
     const currentTime = performance.now();
     
@@ -61,6 +64,20 @@ class PerformanceMonitor {
  * Device capability detection
  */
 export const detectDeviceCapabilities = () => {
+  // Check if we're in the browser environment
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return {
+      hasWebGL: false,
+      hasTouchScreen: false,
+      isRetina: false,
+      cores: 4,
+      memory: 4,
+      prefersReducedMotion: false,
+      isIOS: false,
+      isMobile: false
+    };
+  }
+
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
   
@@ -226,11 +243,15 @@ export class EffectsConfigManager {
     this.performanceMonitor = new PerformanceMonitor();
     this.config = this.mergeConfigs(NEON_VOLTAGE_DEFAULTS, initialConfig || {});
     
-    // Auto-optimize based on device capabilities
-    this.optimizeForDevice();
+    // Only auto-optimize on client side to avoid hydration mismatch
+    if (typeof window !== 'undefined') {
+      this.optimizeForDevice();
+    }
     
-    // Start performance monitoring
-    this.performanceMonitor.update();
+    // Start performance monitoring only on client
+    if (typeof window !== 'undefined') {
+      this.performanceMonitor.update();
+    }
   }
 
   /**
@@ -374,13 +395,16 @@ export class EffectsConfigManager {
    * Get CSS custom properties for theming
    */
   getCSSCustomProperties(): Record<string, string> {
+    // Use consistent values to avoid hydration mismatch
+    const performanceMode = this.config.globalSettings.performanceMode;
+    
     return {
       '--effect-aurora-opacity': this.config.aurora.opacity?.toString() || '0.8',
       '--effect-aurora-speed': this.config.aurora.speed.toString(),
       '--effect-magnetic-strength': this.config.magnetic.magneticStrength.toString(),
       '--effect-particles-count': this.config.particles.particleCount.toString(),
       '--effect-glow-size': this.config.glowCursor.glowSize.toString() + 'px',
-      '--effect-performance-mode': this.config.globalSettings.performanceMode,
+      '--effect-performance-mode': performanceMode,
       '--neon-pink': NEON_VOLTAGE_COLORS.primary.neonPink,
       '--electric-cyan': NEON_VOLTAGE_COLORS.primary.electricCyan,
       '--volt-purple': NEON_VOLTAGE_COLORS.primary.voltPurple,

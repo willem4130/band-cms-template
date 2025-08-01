@@ -16,8 +16,8 @@ import type {
   AnimationMetrics,
   DeviceCapability,
   AnimationState,
-  DEFAULT_PERFORMANCE_CONFIG,
 } from '@/types/animation';
+import { DEFAULT_PERFORMANCE_CONFIG } from '@/types/animation';
 
 // Register GSAP plugins
 if (typeof window !== 'undefined') {

@@ -107,6 +107,8 @@ export function GlowCursor({
 
   // Initialize cursor tracking
   useEffect(() => {
+    // Only run in browser environment
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
     if (!glowConfig.enabled || config.globalSettings.reduceMotion) return;
 
     // Hide default cursor
@@ -155,7 +157,7 @@ export function GlowCursor({
   // Don't render on mobile or if disabled
   if (!glowConfig.enabled || 
       config.globalSettings.reduceMotion || 
-      'ontouchstart' in window) {
+      (typeof window !== 'undefined' && 'ontouchstart' in window)) {
     return null;
   }
 

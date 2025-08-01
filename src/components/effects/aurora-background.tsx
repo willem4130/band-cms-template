@@ -26,7 +26,13 @@ export function AuroraBackground({
     ...configOverride
   }), [config.aurora, configOverride]);
 
-  // Generate gradient stops based on configuration
+  // Create seeded random for consistent offsets
+  const createSeededRandom = (seed: number) => {
+    let x = Math.sin(seed) * 10000;
+    return x - Math.floor(x);
+  };
+
+  // Generate gradient stops based on configuration with seeded random
   const gradientStops = useMemo(() => {
     const colors = auroraConfig.colors || [
       NEON_VOLTAGE_COLORS.primary.neonPink,
@@ -37,7 +43,7 @@ export function AuroraBackground({
     return colors.map((color, index) => ({
       color,
       position: (index / (colors.length - 1)) * 100,
-      offset: Math.random() * 20 - 10 // Random offset for organic movement
+      offset: createSeededRandom(index + 100) * 20 - 10 // Seeded offset for consistency
     }));
   }, [auroraConfig.colors]);
 

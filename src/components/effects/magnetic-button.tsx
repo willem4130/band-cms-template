@@ -145,7 +145,7 @@ export function MagneticButton({
 
   // Handle click with ripple effect
   const handleClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!buttonRef.current || disabled || !magneticConfig.enabled) {
+    if (!buttonRef.current || disabled || !magneticConfig.enabled || typeof document === 'undefined') {
       onClick?.();
       return;
     }

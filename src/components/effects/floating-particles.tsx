@@ -20,6 +20,12 @@ export function FloatingParticles({
   const { config } = useEffectsConfig();
   const particlesRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(true);
+  const [isClient, setIsClient] = useState(false);
+  
+  // Only render on client to avoid hydration mismatch
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
   
   // Merge configuration with overrides
   const particlesConfig = {
@@ -27,9 +33,18 @@ export function FloatingParticles({
     ...configOverride
   };
 
-  // Generate particles data
+  // Create a stable seed for reproducible randomness
+  const createSeededRandom = (seed: number) => {
+    let x = Math.sin(seed) * 10000;
+    return () => {
+      x = Math.sin(++seed) * 10000;
+      return x - Math.floor(x);
+    };
+  };
+
+  // Generate particles data with seeded random for consistency
   const particles = useMemo(() => {
-    if (!particlesConfig.enabled) return [];
+    if (!particlesConfig.enabled || !isClient) return [];
 
     const count = particlesConfig.particleCount;
     const shapes = particlesConfig.shapes || ['circle', 'diamond'];
@@ -39,29 +54,30 @@ export function FloatingParticles({
     ];
 
     return Array.from({ length: count }, (_, index) => {
-      const size = Math.random() * (particlesConfig.particleSize.max - particlesConfig.particleSize.min) + particlesConfig.particleSize.min;
+      const random = createSeededRandom(index + 1000); // Stable seed per particle
+      const size = random() * (particlesConfig.particleSize.max - particlesConfig.particleSize.min) + particlesConfig.particleSize.min;
       
       return {
         id: `particle-${index}`,
-        x: Math.random() * 100, // Percentage
-        y: Math.random() * 100, // Percentage
+        x: random() * 100, // Percentage
+        y: random() * 100, // Percentage
         size,
-        shape: shapes[Math.floor(Math.random() * shapes.length)],
-        color: colors[Math.floor(Math.random() * colors.length)],
-        opacity: Math.random() * 0.8 + 0.2,
-        animationDelay: Math.random() * 10, // Seconds
-        animationDuration: Math.random() * 20 + 10, // 10-30 seconds
-        rotationSpeed: (Math.random() - 0.5) * 2, // -1 to 1
-        floatDirection: Math.random() > 0.5 ? 1 : -1,
-        floatAmplitude: Math.random() * particlesConfig.floatRange + 10,
-        pulsePhase: Math.random() * Math.PI * 2, // Random phase for pulse animation
+        shape: shapes[Math.floor(random() * shapes.length)],
+        color: colors[Math.floor(random() * colors.length)],
+        opacity: random() * 0.8 + 0.2,
+        animationDelay: random() * 10, // Seconds
+        animationDuration: random() * 20 + 10, // 10-30 seconds
+        rotationSpeed: (random() - 0.5) * 2, // -1 to 1
+        floatDirection: random() > 0.5 ? 1 : -1,
+        floatAmplitude: random() * particlesConfig.floatRange + 10,
+        pulsePhase: random() * Math.PI * 2, // Random phase for pulse animation
       };
     });
-  }, [particlesConfig]);
+  }, [particlesConfig, isClient]);
 
   // Intersection Observer for performance optimization
   useEffect(() => {
-    if (!particlesRef.current || config.globalSettings.reduceMotion) return;
+    if (!particlesRef.current || config.globalSettings.reduceMotion || typeof window === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -153,8 +169,8 @@ export function FloatingParticles({
     }
   };
 
-  // Don't render if disabled or reduced motion
-  if (!particlesConfig.enabled || config.globalSettings.reduceMotion) {
+  // Don't render if disabled, reduced motion, or not client-side
+  if (!particlesConfig.enabled || config.globalSettings.reduceMotion || !isClient) {
     return null;
   }
 
