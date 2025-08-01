@@ -77,10 +77,10 @@ const analyticsCards = [
 
 // Quick Stats
 const quickStats = [
-  { label: 'Active Sessions', value: '47', status: 'live' },
-  { label: 'Server Status', value: 'Healthy', status: 'healthy' },
-  { label: 'CDN Performance', value: '99.9%', status: 'excellent' },
-  { label: 'Last Deploy', value: '2h ago', status: 'recent' }
+  { label: 'Total Pages', value: '12', status: 'live', testId: 'total-pages-count' },
+  { label: 'Total Posts', value: '34', status: 'healthy', testId: 'total-posts-count' },
+  { label: 'Total Media', value: '156', status: 'excellent', testId: 'total-media-count' },
+  { label: 'Active Sessions', value: '47', status: 'recent', testId: 'active-sessions-count' }
 ];
 
 // Dashboard View
@@ -88,6 +88,7 @@ function DashboardView() {
   return (
     <motion.div
       className="space-y-6"
+      data-testid="dashboard-overview"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
@@ -128,7 +129,7 @@ function DashboardView() {
             <div className="text-xs text-gray-400 uppercase tracking-wider mb-1">
               {stat.label}
             </div>
-            <div className="text-lg font-semibold text-white">
+            <div className="text-lg font-semibold text-white" data-testid={stat.testId}>
               {stat.value}
             </div>
             <div className={cn(
@@ -143,7 +144,7 @@ function DashboardView() {
       </div>
 
       {/* Analytics Cards */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-6" data-testid="analytics-summary">
         {analyticsCards.map((card, index) => (
           <motion.div
             key={card.title}
@@ -191,6 +192,7 @@ function DashboardView() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.8 }}
+        data-testid="recent-activity"
       >
         <Card className="bg-gray-800/30 backdrop-blur-sm border-gray-700/50">
           <CardHeader>
@@ -339,7 +341,7 @@ export function CMSContent() {
   };
 
   return (
-    <div className="flex-1 overflow-auto">
+    <div className="flex-1 overflow-auto" data-testid="cms-content">
       <div className="p-6">
         <AnimatePresence mode="wait" key={state.activeView}>
           {renderView()}
