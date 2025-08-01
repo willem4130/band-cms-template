@@ -26,6 +26,7 @@ import {
   ArrowDown,
   Minus
 } from 'lucide-react';
+import { MediaLibrary } from './media/media-library';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -301,11 +302,15 @@ export function CMSContent() {
       
       case 'media':
         return (
-          <ComingSoonView
-            title="Media Library"
-            description="Advanced media management with image effects, transparency controls, file organization, and professional optimization tools"
-            icon={Image}
-          />
+          <motion.div
+            className="h-full"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.5 }}
+          >
+            <MediaLibrary />
+          </motion.div>
         );
       
       case 'theme':

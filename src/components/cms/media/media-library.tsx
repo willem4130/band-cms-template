@@ -22,8 +22,19 @@ import {
   Trash2,
   Edit2,
   Download,
-  Eye
+  Eye,
+  FolderPlus,
+  Folder,
+  Star,
+  Copy,
+  Move,
+  MoreHorizontal,
+  Tag,
+  Clock,
+  CheckSquare,
+  Square
 } from 'lucide-react';
+import { ImageEditor } from './image-editor';
 import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,14 +50,33 @@ interface MediaItem {
   thumbnail?: string;
   uploadDate: Date;
   tags: string[];
+  folder?: string;
+  isFavorite?: boolean;
   metadata?: {
     width?: number;
     height?: number;
     duration?: number;
+    description?: string;
+    alt?: string;
   };
 }
 
+interface MediaFolder {
+  id: string;
+  name: string;
+  parentId?: string;
+  itemCount: number;
+  createdAt: Date;
+}
+
 // Mock data for demo
+const mockFolders: MediaFolder[] = [
+  { id: 'hero', name: 'Hero Images', itemCount: 3, createdAt: new Date('2024-01-10') },
+  { id: 'band', name: 'Band Photos', itemCount: 5, createdAt: new Date('2024-01-11') },
+  { id: 'concerts', name: 'Concert Media', itemCount: 8, createdAt: new Date('2024-01-12') },
+  { id: 'albums', name: 'Album Artwork', itemCount: 4, createdAt: new Date('2024-01-13') }
+];
+
 const mockMediaItems: MediaItem[] = [
   {
     id: '1',
@@ -57,7 +87,9 @@ const mockMediaItems: MediaItem[] = [
     thumbnail: '/images/hero-bg.jpg',
     uploadDate: new Date('2024-01-15'),
     tags: ['hero', 'background'],
-    metadata: { width: 1920, height: 1080 }
+    folder: 'hero',
+    isFavorite: true,
+    metadata: { width: 1920, height: 1080, alt: 'Hero background image', description: 'Main hero section background' }
   },
   {
     id: '2',
@@ -67,8 +99,9 @@ const mockMediaItems: MediaItem[] = [
     url: '/images/band-1.jpg',
     thumbnail: '/images/band-1.jpg',
     uploadDate: new Date('2024-01-16'),
-    tags: ['band', 'photo'],
-    metadata: { width: 1200, height: 800 }
+    tags: ['band', 'photo', 'promo'],
+    folder: 'band',
+    metadata: { width: 1200, height: 800, alt: 'Band promotional photo', description: 'Professional band photo for press kit' }
   },
   {
     id: '3',
@@ -78,8 +111,33 @@ const mockMediaItems: MediaItem[] = [
     url: '/videos/concert.mp4',
     thumbnail: '/images/video-thumb.jpg',
     uploadDate: new Date('2024-01-17'),
-    tags: ['concert', 'video'],
-    metadata: { width: 1920, height: 1080, duration: 180 }
+    tags: ['concert', 'video', 'live'],
+    folder: 'concerts',
+    isFavorite: true,
+    metadata: { width: 1920, height: 1080, duration: 180, description: 'Live concert performance highlight reel' }
+  },
+  {
+    id: '4',
+    name: 'album-cover.jpg',
+    type: 'image',
+    size: 1024000,
+    url: '/images/album-cover.jpg',
+    thumbnail: '/images/album-cover.jpg',
+    uploadDate: new Date('2024-01-18'),
+    tags: ['album', 'artwork', 'cover'],
+    folder: 'albums',
+    metadata: { width: 3000, height: 3000, alt: 'Album cover artwork', description: 'Latest album cover design' }
+  },
+  {
+    id: '5',
+    name: 'backstage-audio.mp3',
+    type: 'audio',
+    size: 8388608,
+    url: '/audio/backstage.mp3',
+    uploadDate: new Date('2024-01-19'),
+    tags: ['audio', 'backstage', 'interview'],
+    folder: 'concerts',
+    metadata: { duration: 300, description: 'Backstage interview audio clip' }
   }
 ];
 
@@ -108,14 +166,21 @@ function formatFileSize(bytes: number): string {
 export function MediaLibrary() {
   const { state, actions } = useCMS();
   const [mediaItems, setMediaItems] = useState<MediaItem[]>(mockMediaItems);
+  const [folders, setFolders] = useState<MediaFolder[]>(mockFolders);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
+  const [currentFolder, setCurrentFolder] = useState<string | null>(null);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [sortBy, setSortBy] = useState<'name' | 'date' | 'size' | 'type'>('date');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [selectAll, setSelectAll] = useState(false);
+  const [editingImage, setEditingImage] = useState<MediaItem | null>(null);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     acceptedFiles.forEach((file) => {
-      const id = Math.random().toString(36).substr(2, 9);
+      const id = crypto.randomUUID();
       actions.updateUploadProgress(id, 0);
 
       // Simulate upload progress
@@ -163,15 +228,39 @@ export function MediaLibrary() {
     }
   });
 
-  const filteredItems = mediaItems.filter(item => {
-    const matchesSearch = searchQuery === '' || 
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-    
-    const matchesType = selectedType === 'all' || item.type === selectedType;
-    
-    return matchesSearch && matchesType;
-  });
+  const filteredItems = mediaItems
+    .filter(item => {
+      const matchesSearch = searchQuery === '' || 
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (item.metadata?.description && item.metadata.description.toLowerCase().includes(searchQuery.toLowerCase()));
+      
+      const matchesType = selectedType === 'all' || item.type === selectedType;
+      const matchesFolder = currentFolder === null || item.folder === currentFolder;
+      const matchesFavorites = !showFavorites || item.isFavorite;
+      
+      return matchesSearch && matchesType && matchesFolder && matchesFavorites;
+    })
+    .sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortBy) {
+        case 'name':
+          comparison = a.name.localeCompare(b.name);
+          break;
+        case 'date':
+          comparison = a.uploadDate.getTime() - b.uploadDate.getTime();
+          break;
+        case 'size':
+          comparison = a.size - b.size;
+          break;
+        case 'type':
+          comparison = a.type.localeCompare(b.type);
+          break;
+      }
+      
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
 
   const toggleItemSelection = (itemId: string) => {
     setSelectedItems(prev => 
@@ -179,6 +268,56 @@ export function MediaLibrary() {
         ? prev.filter(id => id !== itemId)
         : [...prev, itemId]
     );
+  };
+
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedItems([]);
+      setSelectAll(false);
+    } else {
+      setSelectedItems(filteredItems.map(item => item.id));
+      setSelectAll(true);
+    }
+  };
+
+  const toggleFavorite = (itemId: string) => {
+    setMediaItems(prev => 
+      prev.map(item => 
+        item.id === itemId 
+          ? { ...item, isFavorite: !item.isFavorite }
+          : item
+      )
+    );
+  };
+
+  const deleteSelectedItems = () => {
+    setMediaItems(prev => prev.filter(item => !selectedItems.includes(item.id)));
+    setSelectedItems([]);
+    setSelectAll(false);
+    
+    actions.addNotification({
+      type: 'success',
+      title: 'Items Deleted',
+      message: `${selectedItems.length} item(s) deleted successfully.`
+    });
+  };
+
+  const moveToFolder = (folderId: string) => {
+    setMediaItems(prev => 
+      prev.map(item => 
+        selectedItems.includes(item.id)
+          ? { ...item, folder: folderId }
+          : item
+      )
+    );
+    setSelectedItems([]);
+    setSelectAll(false);
+    
+    actions.addNotification({
+      type: 'success',
+      title: 'Items Moved',
+      message: `${selectedItems.length} item(s) moved to folder.`
+    });
   };
 
   const handleSelectItems = () => {
@@ -193,12 +332,62 @@ export function MediaLibrary() {
     });
   };
 
+  const handleEditImage = (item: MediaItem) => {
+    if (item.type === 'image') {
+      setEditingImage(item);
+    }
+  };
+
+  const handleSaveEditedImage = (editedImageUrl: string, metadata: any) => {
+    if (!editingImage) return;
+
+    const updatedItem: MediaItem = {
+      ...editingImage,
+      url: editedImageUrl,
+      thumbnail: editedImageUrl,
+      metadata: {
+        ...editingImage.metadata,
+        ...metadata,
+      }
+    };
+
+    setMediaItems(prev => 
+      prev.map(item => 
+        item.id === editingImage.id ? updatedItem : item
+      )
+    );
+
+    setEditingImage(null);
+    
+    actions.addNotification({
+      type: 'success',
+      title: 'Image Updated',
+      message: 'Image has been edited and saved successfully.'
+    });
+  };
+
   return (
     <div className="h-full flex flex-col bg-gray-950">
       {/* Header */}
-      <div className="flex-shrink-0 p-6 border-b border-gray-800">
+      <div className="flex-shrink-0 p-6 border-b border-gray-800" data-testid="media-library">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-2xl font-bold text-white">Media Library</h2>
+          <div className="flex items-center space-x-4">
+            <h2 className="text-2xl font-bold text-white">Media Library</h2>
+            {currentFolder && (
+              <div className="flex items-center text-sm text-gray-400">
+                <Button
+                  onClick={() => setCurrentFolder(null)}
+                  variant="ghost"
+                  size="sm"
+                  className="text-orange-400 hover:text-orange-300 p-0 h-auto"
+                >
+                  All Media
+                </Button>
+                <span className="mx-2">/</span>
+                <span>{folders.find(f => f.id === currentFolder)?.name}</span>
+              </div>
+            )}
+          </div>
           <Button
             onClick={() => actions.toggleMediaLibrary(false)}
             variant="ghost"
@@ -209,15 +398,75 @@ export function MediaLibrary() {
           </Button>
         </div>
 
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-2">
+            <Button
+              onClick={() => setCurrentFolder(null)}
+              variant={currentFolder === null ? 'default' : 'ghost'}
+              size="sm"
+              className="text-sm"
+            >
+              <Folder className="w-4 h-4 mr-2" />
+              All Media
+            </Button>
+            <Button
+              onClick={() => setShowFavorites(!showFavorites)}
+              variant={showFavorites ? 'default' : 'ghost'}
+              size="sm"
+              className="text-sm"
+            >
+              <Star className="w-4 h-4 mr-2" />
+              Favorites
+            </Button>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <Button
+              onClick={handleSelectAll}
+              variant="ghost"
+              size="sm"
+              className="text-sm"
+              data-testid="select-all"
+            >
+              {selectAll ? <CheckSquare className="w-4 h-4 mr-2" /> : <Square className="w-4 h-4 mr-2" />}
+              Select All
+            </Button>
+            
+            {selectedItems.length > 0 && (
+              <>
+                <Button
+                  onClick={deleteSelectedItems}
+                  variant="ghost"
+                  size="sm"
+                  className="text-red-400 hover:text-red-300"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete ({selectedItems.length})
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-sm"
+                >
+                  <Move className="w-4 h-4 mr-2" />
+                  Move
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+
         {/* Search and Filters */}
         <div className="flex items-center space-x-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
-              placeholder="Search media files..."
+              placeholder="Search media files, tags, or descriptions..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 bg-gray-900 border-gray-700 text-white"
+              data-testid="media-search"
             />
           </div>
           
@@ -225,12 +474,31 @@ export function MediaLibrary() {
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-md text-white text-sm"
+            data-testid="media-filter"
           >
             <option value="all">All Types</option>
-            <option value="image">Images</option>
+            <option value="image" data-testid="filter-images">Images</option>
             <option value="video">Videos</option>
             <option value="audio">Audio</option>
             <option value="document">Documents</option>
+          </select>
+
+          <select
+            value={`${sortBy}-${sortOrder}`}
+            onChange={(e) => {
+              const [sort, order] = e.target.value.split('-');
+              setSortBy(sort as any);
+              setSortOrder(order as any);
+            }}
+            className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-md text-white text-sm"
+          >
+            <option value="date-desc">Newest First</option>
+            <option value="date-asc">Oldest First</option>
+            <option value="name-asc">Name A-Z</option>
+            <option value="name-desc">Name Z-A</option>
+            <option value="size-desc">Largest First</option>
+            <option value="size-asc">Smallest First</option>
+            <option value="type-asc">Type A-Z</option>
           </select>
 
           <div className="flex rounded-md overflow-hidden border border-gray-700">
@@ -239,6 +507,7 @@ export function MediaLibrary() {
               variant={viewMode === 'grid' ? 'default' : 'ghost'}
               size="sm"
               className="rounded-none"
+              data-testid="view-mode-grid"
             >
               <Grid className="w-4 h-4" />
             </Button>
@@ -247,11 +516,44 @@ export function MediaLibrary() {
               variant={viewMode === 'list' ? 'default' : 'ghost'}
               size="sm"
               className="rounded-none"
+              data-testid="view-mode-list"
             >
               <List className="w-4 h-4" />
             </Button>
           </div>
         </div>
+
+        {/* Folder Navigation */}
+        {!currentFolder && (
+          <div className="mt-4">
+            <h3 className="text-sm font-medium text-gray-400 mb-2">Folders</h3>
+            <div className="flex flex-wrap gap-2">
+              {folders.map((folder) => (
+                <Button
+                  key={folder.id}
+                  onClick={() => setCurrentFolder(folder.id)}
+                  variant="ghost"
+                  size="sm"
+                  className="text-sm bg-gray-800 hover:bg-gray-700 border border-gray-700"
+                >
+                  <Folder className="w-4 h-4 mr-2" />
+                  {folder.name}
+                  <Badge variant="secondary" className="ml-2 text-xs">
+                    {folder.itemCount}
+                  </Badge>
+                </Button>
+              ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-sm bg-gray-800 hover:bg-gray-700 border border-gray-700 border-dashed text-gray-400"
+              >
+                <FolderPlus className="w-4 h-4 mr-2" />
+                New Folder
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Upload Area */}
@@ -308,7 +610,7 @@ export function MediaLibrary() {
             <p className="text-gray-500">Upload some files to get started</p>
           </div>
         ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" data-testid="media-grid">
             {filteredItems.map((item) => {
               const TypeIcon = typeIcons[item.type];
               const isSelected = selectedItems.includes(item.id);
@@ -319,20 +621,68 @@ export function MediaLibrary() {
                   whileHover={{ scale: 1.05 }}
                   onClick={() => toggleItemSelection(item.id)}
                   className={`
-                    relative bg-gray-900 rounded-lg overflow-hidden cursor-pointer border-2 transition-all
+                    relative bg-gray-900 rounded-lg overflow-hidden cursor-pointer border-2 transition-all group
                     ${isSelected ? 'border-orange-500 ring-2 ring-orange-500/20' : 'border-transparent hover:border-gray-700'}
                   `}
+                  data-testid={`media-item-${item.id}`}
                 >
                   {/* Thumbnail */}
-                  <div className="aspect-square bg-gray-800 flex items-center justify-center">
+                  <div className="aspect-square bg-gray-800 flex items-center justify-center relative">
                     {item.thumbnail ? (
                       <img
                         src={item.thumbnail}
-                        alt={item.name}
+                        alt={item.metadata?.alt || item.name}
                         className="w-full h-full object-cover"
                       />
                     ) : (
                       <TypeIcon className="w-8 h-8 text-gray-500" />
+                    )}
+                    
+                    {/* Overlay Actions */}
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-2">
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (item.type === 'image') {
+                            handleEditImage(item);
+                          }
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="text-white hover:text-orange-400"
+                        title={item.type === 'image' ? 'Edit Image' : 'Preview'}
+                      >
+                        {item.type === 'image' ? <Edit2 className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(item.id);
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className={`${item.isFavorite ? 'text-yellow-400' : 'text-white'} hover:text-yellow-400`}
+                      >
+                        <Star className={`w-4 h-4 ${item.isFavorite ? 'fill-current' : ''}`} />
+                      </Button>
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Download functionality
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="text-white hover:text-orange-400"
+                      >
+                        <Download className="w-4 h-4" />
+                      </Button>
+                    </div>
+
+                    {/* Video Duration */}
+                    {item.type === 'video' && item.metadata?.duration && (
+                      <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                        {Math.floor(item.metadata.duration / 60)}:{(item.metadata.duration % 60).toString().padStart(2, '0')}
+                      </div>
                     )}
                   </div>
 
@@ -349,12 +699,50 @@ export function MediaLibrary() {
                         {formatFileSize(item.size)}
                       </span>
                     </div>
+                    
+                    {/* Tags */}
+                    {item.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {item.tags.slice(0, 2).map((tag) => (
+                          <Badge key={tag} variant="outline" className="text-xs px-1 py-0 text-gray-400 border-gray-600">
+                            {tag}
+                          </Badge>
+                        ))}
+                        {item.tags.length > 2 && (
+                          <Badge variant="outline" className="text-xs px-1 py-0 text-gray-400 border-gray-600">
+                            +{item.tags.length - 2}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Metadata Info */}
+                    {item.metadata && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        {item.metadata.width && item.metadata.height && (
+                          <span>{item.metadata.width} × {item.metadata.height}</span>
+                        )}
+                        {item.metadata.duration && (
+                          <span className="ml-2">
+                            <Clock className="w-3 h-3 inline mr-1" />
+                            {Math.floor(item.metadata.duration / 60)}:{(item.metadata.duration % 60).toString().padStart(2, '0')}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Selection Indicator */}
                   {isSelected && (
-                    <div className="absolute top-2 right-2 w-6 h-6 bg-orange-500 rounded-full flex items-center justify-center">
+                    <div className="absolute top-2 right-2 w-6 h-6 bg-orange-500 rounded-full flex items-center justify-center shadow-lg">
                       <span className="text-white text-xs font-bold">✓</span>
+                    </div>
+                  )}
+
+                  {/* Favorite Indicator */}
+                  {item.isFavorite && !isSelected && (
+                    <div className="absolute top-2 right-2 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center shadow-lg">
+                      <Star className="w-3 h-3 text-white fill-current" />
                     </div>
                   )}
                 </motion.div>
@@ -362,7 +750,7 @@ export function MediaLibrary() {
             })}
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2" data-testid="media-list">
             {filteredItems.map((item) => {
               const TypeIcon = typeIcons[item.type];
               const isSelected = selectedItems.includes(item.id);
@@ -373,19 +761,27 @@ export function MediaLibrary() {
                   whileHover={{ scale: 1.01 }}
                   onClick={() => toggleItemSelection(item.id)}
                   className={`
-                    flex items-center p-4 bg-gray-900 rounded-lg cursor-pointer border-2 transition-all
+                    flex items-center p-4 bg-gray-900 rounded-lg cursor-pointer border-2 transition-all group
                     ${isSelected ? 'border-orange-500 ring-2 ring-orange-500/20' : 'border-transparent hover:border-gray-700'}
                   `}
+                  data-testid={`media-item-${item.id}`}
                 >
-                  <div className="w-12 h-12 bg-gray-800 rounded-lg flex items-center justify-center mr-4">
+                  <div className="w-12 h-12 bg-gray-800 rounded-lg flex items-center justify-center mr-4 relative">
                     {item.thumbnail ? (
                       <img
                         src={item.thumbnail}
-                        alt={item.name}
+                        alt={item.metadata?.alt || item.name}
                         className="w-full h-full object-cover rounded-lg"
                       />
                     ) : (
                       <TypeIcon className="w-6 h-6 text-gray-500" />
+                    )}
+                    
+                    {/* Favorite Indicator */}
+                    {item.isFavorite && (
+                      <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center">
+                        <Star className="w-2 h-2 text-white fill-current" />
+                      </div>
                     )}
                   </div>
 
@@ -401,20 +797,90 @@ export function MediaLibrary() {
                       <span className="text-sm text-gray-500">
                         {item.uploadDate.toLocaleDateString()}
                       </span>
+                      {item.metadata?.width && item.metadata?.height && (
+                        <span className="text-sm text-gray-500">
+                          {item.metadata.width} × {item.metadata.height}
+                        </span>
+                      )}
+                      {item.metadata?.duration && (
+                        <span className="text-sm text-gray-500">
+                          <Clock className="w-3 h-3 inline mr-1" />
+                          {Math.floor(item.metadata.duration / 60)}:{(item.metadata.duration % 60).toString().padStart(2, '0')}
+                        </span>
+                      )}
                     </div>
+                    
+                    {/* Tags */}
+                    {item.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {item.tags.slice(0, 3).map((tag) => (
+                          <Badge key={tag} variant="outline" className="text-xs px-1 py-0 text-gray-400 border-gray-600">
+                            <Tag className="w-2 h-2 mr-1" />
+                            {tag}
+                          </Badge>
+                        ))}
+                        {item.tags.length > 3 && (
+                          <Badge variant="outline" className="text-xs px-1 py-0 text-gray-400 border-gray-600">
+                            +{item.tags.length - 3} more
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Description */}
+                    {item.metadata?.description && (
+                      <p className="text-sm text-gray-500 mt-1 truncate">
+                        {item.metadata.description}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="flex items-center space-x-2">
-                    <Button variant="ghost" size="sm">
-                      <Eye className="w-4 h-4" />
+                  <div className="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (item.type === 'image') {
+                          handleEditImage(item);
+                        }
+                      }}
+                      title={item.type === 'image' ? 'Edit Image' : 'Preview'}
+                    >
+                      {item.type === 'image' ? <Edit2 className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </Button>
-                    <Button variant="ghost" size="sm">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFavorite(item.id);
+                      }}
+                      className={item.isFavorite ? 'text-yellow-400 hover:text-yellow-300' : ''}
+                    >
+                      <Star className={`w-4 h-4 ${item.isFavorite ? 'fill-current' : ''}`} />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        // Download functionality
+                      }}
+                    >
                       <Download className="w-4 h-4" />
                     </Button>
                     <Button variant="ghost" size="sm">
-                      <Edit2 className="w-4 h-4" />
+                      <MoreHorizontal className="w-4 h-4" />
                     </Button>
                   </div>
+
+                  {/* Selection Indicator */}
+                  {isSelected && (
+                    <div className="ml-2 w-6 h-6 bg-orange-500 rounded-full flex items-center justify-center">
+                      <span className="text-white text-xs font-bold">✓</span>
+                    </div>
+                  )}
                 </motion.div>
               );
             })}
@@ -446,6 +912,18 @@ export function MediaLibrary() {
           </div>
         </div>
       )}
+
+      {/* Image Editor Modal */}
+      <AnimatePresence>
+        {editingImage && (
+          <ImageEditor
+            imageUrl={editingImage.url}
+            imageName={editingImage.name}
+            onSave={handleSaveEditedImage}
+            onClose={() => setEditingImage(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
