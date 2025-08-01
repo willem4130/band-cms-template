@@ -27,6 +27,7 @@ import {
   Minus
 } from 'lucide-react';
 import { MediaLibrary } from './media/media-library';
+import { PageBuilder } from './page-builder/page-builder';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -293,11 +294,15 @@ export function CMSContent() {
       
       case 'page-builder':
         return (
-          <ComingSoonView
-            title="Visual Page Builder"
-            description="Professional drag-and-drop interface for creating custom pages with advanced layouts, component library, and real-time preview"
-            icon={Layers}
-          />
+          <motion.div
+            className="h-full"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.5 }}
+          >
+            <PageBuilder />
+          </motion.div>
         );
       
       case 'media':
