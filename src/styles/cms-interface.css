@@ -1,0 +1,352 @@
+/**
+ * CMS Interface Styles
+ * Premium commercial CMS interface with glassmorphism and neon effects
+ * Extends the existing theme system for CMS-specific components
+ */
+
+@layer base {
+  /* CMS Interface CSS Variables */
+  :root {
+    /* Glass Morphism Colors */
+    --glass-primary: rgba(255, 255, 255, 0.1);
+    --glass-secondary: rgba(255, 255, 255, 0.05);
+    --glass-accent: rgba(255, 107, 53, 0.15);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --glass-border-subtle: rgba(255, 255, 255, 0.1);
+    --glass-highlight: rgba(255, 255, 255, 0.25);
+    
+    /* Neon Colors */
+    --neon-primary: #FF6B35;
+    --neon-blue: #00D9FF;
+    --neon-green: #39FF14;
+    --neon-purple: #BF40BF;
+    --neon-red: #FF073A;
+    --neon-yellow: #FFFF00;
+    
+    /* Surface Layers */
+    --surface-base: hsl(0 0% 4%);
+    --surface-raised: hsl(0 0% 6%);
+    --surface-elevated: hsl(0 0% 8%);
+    --surface-overlay: hsl(0 0% 10%);
+    --surface-interactive: hsl(0 0% 12%);
+    --surface-highlight: hsl(0 0% 15%);
+    
+    /* Text Colors */
+    --text-primary: hsl(0 0% 98%);
+    --text-secondary: hsl(0 0% 80%);
+    --text-tertiary: hsl(0 0% 60%);
+    --text-disabled: hsl(0 0% 40%);
+    --text-inverse: hsl(0 0% 10%);
+    
+    /* Component Dimensions */
+    --sidebar-width: 16rem;
+    --sidebar-collapsed: 4rem;
+    --header-height: 4rem;
+    --panel-width: 20rem;
+    
+    /* Effects */
+    --blur-sm: 4px;
+    --blur-md: 8px;
+    --blur-lg: 12px;
+    --blur-xl: 16px;
+  }
+}
+
+@layer components {
+  /* Glass Morphism Base Classes */
+  .glass-panel {
+    @apply bg-white/10 backdrop-blur-md border border-white/20;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  
+  .glass-card {
+    @apply glass-panel rounded-xl;
+    transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .glass-card:hover {
+    @apply bg-white/15 border-white/30;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+  
+  .glass-button {
+    @apply glass-panel px-4 py-2 rounded-lg text-sm font-medium;
+    @apply hover:bg-white/15 hover:border-white/30;
+    @apply active:scale-95 transition-all duration-150;
+  }
+  
+  .glass-input {
+    @apply glass-panel px-3 py-2 rounded-lg;
+    @apply focus:border-[var(--neon-primary)] focus:ring-1 focus:ring-[var(--neon-primary)]/50;
+    @apply placeholder:text-white/40;
+  }
+  
+  /* Neon Effects */
+  .neon-glow {
+    filter: drop-shadow(0 0 5px currentColor) drop-shadow(0 0 10px currentColor);
+  }
+  
+  .neon-glow-strong {
+    filter: drop-shadow(0 0 10px currentColor) drop-shadow(0 0 20px currentColor) drop-shadow(0 0 30px currentColor);
+  }
+  
+  .neon-border {
+    border-color: var(--neon-primary);
+    box-shadow: 0 0 10px var(--neon-primary), inset 0 0 10px var(--neon-primary);
+  }
+  
+  .neon-text {
+    color: var(--neon-primary);
+    text-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
+  }
+  
+  /* CMS Layout Components */
+  .cms-sidebar {
+    @apply h-full glass-panel border-r border-white/10;
+    @apply transition-all duration-300 ease-in-out;
+    width: var(--sidebar-width);
+    backdrop-filter: blur(12px);
+  }
+  
+  .cms-sidebar.collapsed {
+    width: var(--sidebar-collapsed);
+  }
+  
+  .cms-header {
+    @apply glass-panel border-b border-white/10;
+    height: var(--header-height);
+    backdrop-filter: blur(12px);
+  }
+  
+  .cms-main {
+    @apply bg-[var(--surface-base)] min-h-screen;
+    background-image: 
+      radial-gradient(circle at 25% 25%, rgba(255, 107, 53, 0.03) 0%, transparent 50%),
+      radial-gradient(circle at 75% 75%, rgba(0, 217, 255, 0.03) 0%, transparent 50%);
+  }
+  
+  .cms-content-area {
+    @apply p-6 space-y-6;
+    margin-left: var(--sidebar-width);
+    margin-top: var(--header-height);
+    transition: margin-left 300ms ease-in-out;
+  }
+  
+  .cms-content-area.sidebar-collapsed {
+    margin-left: var(--sidebar-collapsed);
+  }
+  
+  /* Interactive States */
+  .interactive-surface {
+    @apply bg-[var(--surface-raised)] hover:bg-[var(--surface-interactive)];
+    @apply active:bg-[var(--surface-highlight)] transition-colors duration-150;
+  }
+  
+  /* Status Indicators */
+  .status-success {
+    @apply text-[var(--neon-green)] border-[var(--neon-green)]/30;
+  }
+  
+  .status-warning {
+    @apply text-[var(--neon-yellow)] border-[var(--neon-yellow)]/30;
+  }
+  
+  .status-error {
+    @apply text-[var(--neon-red)] border-[var(--neon-red)]/30;
+  }
+  
+  .status-info {
+    @apply text-[var(--neon-blue)] border-[var(--neon-blue)]/30;
+  }
+  
+  /* Form Components */
+  .cms-form-group {
+    @apply space-y-2;
+  }
+  
+  .cms-label {
+    @apply text-sm font-medium text-[var(--text-secondary)];
+  }
+  
+  .cms-input {
+    @apply glass-input w-full text-[var(--text-primary)];
+  }
+  
+  .cms-textarea {
+    @apply cms-input min-h-[100px] resize-y;
+  }
+  
+  .cms-select {
+    @apply cms-input cursor-pointer;
+  }
+  
+  /* Button Variants */
+  .btn-primary {
+    @apply bg-[var(--neon-primary)] text-white font-medium px-4 py-2 rounded-lg;
+    @apply hover:bg-[var(--neon-primary)]/90 active:scale-95;
+    @apply transition-all duration-150;
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  }
+  
+  .btn-secondary {
+    @apply glass-button text-[var(--text-primary)];
+  }
+  
+  .btn-ghost {
+    @apply px-4 py-2 rounded-lg text-[var(--text-secondary)];
+    @apply hover:bg-white/5 hover:text-[var(--text-primary)];
+    @apply transition-all duration-150;
+  }
+  
+  .btn-danger {
+    @apply bg-[var(--neon-red)] text-white font-medium px-4 py-2 rounded-lg;
+    @apply hover:bg-[var(--neon-red)]/90 active:scale-95;
+    @apply transition-all duration-150;
+    box-shadow: 0 4px 12px rgba(255, 7, 58, 0.3);
+  }
+  
+  /* Navigation Components */
+  .nav-item {
+    @apply flex items-center px-3 py-2 rounded-lg text-sm font-medium;
+    @apply text-[var(--text-secondary)] hover:text-[var(--text-primary)];
+    @apply hover:bg-white/5 transition-all duration-150;
+  }
+  
+  .nav-item.active {
+    @apply text-[var(--neon-primary)] bg-[var(--neon-primary)]/10;
+    @apply border border-[var(--neon-primary)]/20;
+  }
+  
+  .nav-item.active::before {
+    content: '';
+    @apply absolute left-0 top-0 bottom-0 w-1 bg-[var(--neon-primary)];
+    @apply rounded-r-full;
+  }
+  
+  /* Card Components */
+  .cms-card {
+    @apply glass-card p-6;
+  }
+  
+  .cms-card-header {
+    @apply flex items-center justify-between mb-4;
+  }
+  
+  .cms-card-title {
+    @apply text-lg font-semibold text-[var(--text-primary)];
+  }
+  
+  .cms-card-content {
+    @apply space-y-4;
+  }
+  
+  /* Table Components */
+  .cms-table {
+    @apply w-full border-collapse;
+  }
+  
+  .cms-table th {
+    @apply text-left text-xs font-medium text-[var(--text-tertiary)] uppercase tracking-wider;
+    @apply pb-3 border-b border-white/10;
+  }
+  
+  .cms-table td {
+    @apply py-3 text-sm text-[var(--text-primary)];
+    @apply border-b border-white/5;
+  }
+  
+  .cms-table tr:hover {
+    @apply bg-white/2;
+  }
+  
+  /* Modal Components */
+  .cms-modal-overlay {
+    @apply fixed inset-0 bg-black/50 backdrop-blur-sm z-[400];
+  }
+  
+  .cms-modal {
+    @apply glass-card p-6 max-w-md w-full mx-4;
+    @apply fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2;
+    @apply z-[500];
+  }
+  
+  /* Tooltip Components */
+  .cms-tooltip {
+    @apply glass-panel px-2 py-1 text-xs rounded;
+    @apply absolute z-[600] pointer-events-none;
+    backdrop-filter: blur(8px);
+  }
+  
+  /* Loading States */
+  .loading-shimmer {
+    @apply animate-pulse bg-gradient-to-r from-white/5 via-white/10 to-white/5;
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+  
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  
+  /* Drag and Drop */
+  .drop-zone {
+    @apply border-2 border-dashed border-white/20 rounded-lg;
+    @apply transition-all duration-200;
+  }
+  
+  .drop-zone.active {
+    @apply border-[var(--neon-primary)] bg-[var(--neon-primary)]/5;
+  }
+  
+  .drop-zone.hover {
+    @apply border-[var(--neon-primary)]/60 bg-[var(--neon-primary)]/10;
+  }
+  
+  /* Media Components */
+  .media-thumbnail {
+    @apply glass-card aspect-square overflow-hidden;
+  }
+  
+  .media-preview {
+    @apply w-full h-full object-cover rounded-lg;
+  }
+  
+  /* Progress Components */
+  .progress-bar {
+    @apply w-full h-2 bg-white/10 rounded-full overflow-hidden;
+  }
+  
+  .progress-fill {
+    @apply h-full bg-[var(--neon-primary)] rounded-full transition-all duration-300;
+    box-shadow: 0 0 10px var(--neon-primary);
+  }
+  
+  /* Scrollbar Styling */
+  .cms-scrollbar::-webkit-scrollbar {
+    @apply w-2;
+  }
+  
+  .cms-scrollbar::-webkit-scrollbar-track {
+    @apply bg-white/5 rounded-full;
+  }
+  
+  .cms-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-white/20 rounded-full hover:bg-white/30;
+  }
+  
+  /* Responsive Utilities */
+  @media (max-width: 768px) {
+    .cms-sidebar {
+      @apply fixed left-0 top-0 z-50 transform -translate-x-full;
+    }
+    
+    .cms-sidebar.open {
+      @apply translate-x-0;
+    }
+    
+    .cms-content-area {
+      @apply ml-0;
+    }
+  }
+}

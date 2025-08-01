@@ -7,8 +7,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ==================== TENANT & AUTH MODELS ====================
@@ -31,6 +32,12 @@ model Tenant {
   animations      AnimationConfig[]
   components      ComponentConfig[]
   themes          ThemeConfig[]
+  pages           Page[]
+  posts           Post[]
+  media           Media[]
+  settings        Setting[]
+  analytics       Analytics[]
+  forms           Form[]
   
   @@map("tenants")
   @@index([slug])
@@ -481,4 +488,248 @@ enum SocialPlatform {
   TIKTOK
   LINKEDIN
   WEBSITE
+}
+
+// ==================== CMS MODELS ====================
+
+model Page {
+  id          String   @id @default(cuid())
+  tenantId    String
+  
+  // Page Info
+  title       String
+  slug        String
+  content     String   @db.Text
+  excerpt     String?
+  
+  // Page Builder
+  components  Json?    // Page builder components
+  layout      String   @default("default")
+  
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String[]
+  ogImage         String?
+  
+  // Status & Publishing
+  isPublished     Boolean   @default(false)
+  publishedAt     DateTime?
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, slug])
+  @@map("pages")
+  @@index([tenantId])
+  @@index([isPublished])
+  @@index([slug])
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  tenantId    String
+  
+  // Post Info
+  title       String
+  slug        String
+  content     String   @db.Text
+  excerpt     String?
+  featuredImage String?
+  
+  // Categories & Tags
+  categories  String[]
+  tags        String[]
+  
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String[]
+  ogImage         String?
+  
+  // Status & Publishing
+  isPublished     Boolean   @default(false)
+  isFeatured      Boolean   @default(false)
+  publishedAt     DateTime?
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, slug])
+  @@map("posts")
+  @@index([tenantId])
+  @@index([isPublished])
+  @@index([publishedAt])
+  @@index([categories])
+  @@index([tags])
+}
+
+model Media {
+  id          String   @id @default(cuid())
+  tenantId    String
+  
+  // File Info
+  filename    String
+  originalName String
+  mimeType    String
+  size        Int
+  
+  // URLs
+  url         String
+  thumbnailUrl String?
+  
+  // Metadata
+  width       Int?
+  height      Int?
+  duration    Int?     // For video/audio
+  
+  // Organization
+  alt         String?
+  caption     String?
+  tags        String[]
+  folder      String?
+  
+  // Usage
+  usageCount  Int      @default(0)
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@map("media")
+  @@index([tenantId])
+  @@index([mimeType])
+  @@index([tags])
+  @@index([folder])
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  tenantId  String?  // Global settings if null
+  
+  // Setting Info
+  key       String
+  value     Json
+  category  String   @default("general")
+  
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relationships
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, key])
+  @@map("settings")
+  @@index([tenantId])
+  @@index([key])
+  @@index([category])
+}
+
+model Analytics {
+  id        String   @id @default(cuid())
+  tenantId  String
+  
+  // Time & Page
+  date      DateTime @db.Date
+  page      String?
+  
+  // Metrics
+  pageViews     Int @default(0)
+  uniqueVisitors Int @default(0)
+  sessions      Int @default(0)
+  bounceRate    Float @default(0)
+  avgDuration   Int @default(0)
+  
+  // Additional Data
+  referrer      String?
+  device        String?
+  browser       String?
+  country       String?
+  
+  // Raw Data
+  data      Json?
+  
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relationships
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, date, page])
+  @@map("analytics")
+  @@index([tenantId])
+  @@index([date])
+  @@index([page])
+}
+
+model Form {
+  id          String   @id @default(cuid())
+  tenantId    String
+  
+  // Form Info
+  name        String
+  description String?
+  
+  // Configuration
+  fields      Json     // Form field definitions
+  settings    Json?    // Form settings (notifications, etc.)
+  
+  // Styling
+  theme       Json?    // Custom form styling
+  
+  // Status
+  isActive    Boolean  @default(true)
+  
+  // Metadata
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relationships
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  submissions FormSubmission[]
+  
+  @@map("forms")
+  @@index([tenantId])
+  @@index([isActive])
+}
+
+model FormSubmission {
+  id        String   @id @default(cuid())
+  formId    String
+  
+  // Submission Data
+  data      Json     // Form field values
+  
+  // Metadata
+  ipAddress String?
+  userAgent String?
+  referrer  String?
+  
+  // Status
+  isRead    Boolean  @default(false)
+  isSpam    Boolean  @default(false)
+  
+  // Timestamps
+  createdAt DateTime @default(now())
+  
+  // Relationships
+  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  
+  @@map("form_submissions")
+  @@index([formId])
+  @@index([isRead])
+  @@index([createdAt])
 }
