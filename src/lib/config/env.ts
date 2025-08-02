@@ -65,7 +65,8 @@ function validateEnv() {
     return envSchema.parse(process.env);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const missingVars = error.errors.map(err => `${err.path.join('.')}: ${err.message}`);
+      // Defensive error handling - check if errors array exists
+      const missingVars = error.errors?.map(err => `${err.path.join('.')}: ${err.message}`) || ['Unknown validation error'];
       throw new Error(
         `Environment validation failed:\n${missingVars.join('\n')}\n\nPlease check your .env.local file.`
       );

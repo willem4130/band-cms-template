@@ -264,7 +264,7 @@ export class PreviewSystem {
     duration: number
   ): void {
     const originalTransform = element.style.transform;
-    let startTime = Date.now();
+    const startTime = Date.now();
 
     const animate = () => {
       const elapsed = Date.now() - startTime;
@@ -314,7 +314,7 @@ export class PreviewSystem {
     element.innerHTML = wrappedChars;
     const spans = element.querySelectorAll('span');
 
-    let startTime = Date.now();
+    const startTime = Date.now();
 
     const animate = () => {
       const elapsed = Date.now() - startTime;
@@ -391,7 +391,7 @@ export class PreviewSystem {
     element.appendChild(particleContainer);
 
     // Animate particles
-    let startTime = Date.now();
+    const startTime = Date.now();
     const animate = () => {
       const elapsed = Date.now() - startTime;
       if (elapsed >= duration) {
@@ -445,7 +445,7 @@ export class PreviewSystem {
     document.body.appendChild(glowElement);
 
     const rect = element.getBoundingClientRect();
-    let startTime = Date.now();
+    const startTime = Date.now();
 
     const animate = () => {
       const elapsed = Date.now() - startTime;

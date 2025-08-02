@@ -28,6 +28,9 @@ import {
 } from 'lucide-react';
 import { MediaLibrary } from './media/media-library';
 import { PageBuilder } from './page-builder/page-builder';
+import { FontSelector } from './theme/font-selector';
+import { ColorPicker } from './theme/color-picker';
+import { WYSIWYGEditor } from './editor/wysiwyg-editor';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -320,20 +323,33 @@ export function CMSContent() {
       
       case 'theme':
         return (
-          <ComingSoonView
-            title="Theme Studio"
-            description="Complete theme customization with color palettes, font selection, layout controls, and live preview capabilities"
-            icon={Palette}
-          />
+          <motion.div
+            className="h-full flex"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="w-1/2 border-r border-gray-800">
+              <FontSelector />
+            </div>
+            <div className="w-1/2">
+              <ColorPicker />
+            </div>
+          </motion.div>
         );
       
       case 'content':
         return (
-          <ComingSoonView
-            title="Content Manager"
-            description="Rich text editor with WYSIWYG capabilities, media insertion, SEO optimization, and version control for all website content"
-            icon={FileText}
-          />
+          <motion.div
+            className="h-full"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.5 }}
+          >
+            <WYSIWYGEditor />
+          </motion.div>
         );
       
       case 'settings':

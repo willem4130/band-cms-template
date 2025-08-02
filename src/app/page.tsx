@@ -1,117 +1,185 @@
 'use client';
 
 import { ThemeSelector } from '@/components/ui/theme-selector';
-import { NeonVoltageHeroSection } from '@/components/sections/enhanced-hero-section';
+import { FutureNostalgiaHero } from '@/components/sections/future-nostalgia-hero';
+import { BoldNavigation } from '@/components/navigation/bold-navigation';
+import { ScrollReveal, ScrollRevealBatch } from '@/components/animations/scroll-reveal';
+import { NeonGlowTitle, ElectricSurgeTitle, DigitalFlickerTitle, RetroWaveTitle } from '@/components/animations/split-text-reveal';
+import { SectionTransition, NeonLettersTransition, LogoTransition, SecondLogoTransition } from '@/components/animations/section-transition';
 // import { CustomizationPanel } from '@/components/admin/customization-panel';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Music, Calendar, Users, Play, Instagram, Youtube, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import neonVoltageData from '@/data/neon-voltage-data';
+import { useFutureNostalgiaData } from '@/hooks/use-supabase-band-data';
 
-export default function Home() {
+// Component that uses dynamic data
+function BandHomePage() {
+  const { data: bandData, loading, error } = useFutureNostalgiaData();
+
+  // Show loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 border-4 border-cyan-400/30 border-t-cyan-400 rounded-full animate-spin mx-auto"></div>
+          <p className="text-white/80">Loading Future Nostalgia...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-red-400">Error loading band data: {error}</p>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Guard against null data
+  if (!bandData) return null;
+
+  const latestAlbum = bandData.discography[bandData.discography.length - 1] || bandData.discography[0];
+
   return (
     <div className="min-h-screen bg-background">
       {/* Customization Panel - Temporarily disabled for build */}
       {/* <CustomizationPanel /> */}
 
-      {/* Header */}
-      <header className="absolute top-0 left-0 right-0 z-40 border-b border-white/10 bg-black/20 backdrop-blur supports-[backdrop-filter]:bg-black/10">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-pink-500 to-cyan-500 rounded-full flex items-center justify-center">
-              <Music className="h-4 w-4 text-white" />
-            </div>
-            <span className="font-heading text-xl font-bold text-white tracking-wider" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-              {neonVoltageData.bandInfo.name}
-            </span>
-          </div>
-          <nav className="hidden md:flex items-center gap-6">
-            <a href="#music" className="text-white/80 hover:text-cyan-300 transition-colors">Music</a>
-            <a href="#tour" className="text-white/80 hover:text-cyan-300 transition-colors">Tour</a>
-            <a href="#about" className="text-white/80 hover:text-cyan-300 transition-colors">About</a>
-            <a href="#contact" className="text-white/80 hover:text-cyan-300 transition-colors">Contact</a>
-          </nav>
-        </div>
-      </header>
+      {/* Bold Navigation with Large Fonts */}
+      <BoldNavigation 
+        brandName={bandData.bandInfo.name}
+        onItemClick={(item) => console.log(`Navigating to ${item}`)}
+      />
 
-      {/* Enhanced Neon Voltage Hero Section with ReactBits Effects */}
-      <NeonVoltageHeroSection 
+      {/* Future Nostalgia Hero Section with Video Backgrounds */}
+      <FutureNostalgiaHero 
+        bandData={bandData.bandInfo}
         onCtaClick={() => console.log('Listen Now clicked')}
         onSecondaryCtaClick={() => console.log('Tour Dates clicked')}
       />
 
-      {/* Latest Album Section */}
+      {/* Video Transition to Music Section */}
+      <LogoTransition />
+
+      {/* Latest Album Section with Scroll Animations */}
       <section id="music" className="py-20 bg-gradient-to-b from-black via-gray-900 to-black">
         <div className="container">
           <div className="mx-auto max-w-4xl">
-            <div className="text-center space-y-4 mb-16">
-              <h2 className="text-3xl font-heading font-bold tracking-tighter sm:text-4xl text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-                Latest Release
-              </h2>
-              <p className="text-lg text-white/80" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
-                {neonVoltageData.discography[2].description}
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-12 items-center">
-              <div className="space-y-6">
-                <div className="aspect-square bg-gradient-to-br from-pink-500/20 to-cyan-500/20 rounded-lg border border-pink-500/30 flex items-center justify-center">
-                  <div className="text-6xl">🎵</div>
-                </div>
+            <ScrollReveal config={{ variant: 'fadeIn', delay: 0.2 }}>
+              <div className="text-center space-y-4 mb-16">
+                <NeonGlowTitle className="text-5xl md:text-7xl font-heading font-bold tracking-tighter text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
+                  LATEST RELEASE
+                </NeonGlowTitle>
+                <p className="text-lg text-white/80" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
+                  {latestAlbum?.description || "Our latest musical creation"}
+                </p>
               </div>
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-                    {neonVoltageData.discography[2].title}
-                  </h3>
-                  <p className="text-cyan-300 mb-4">{neonVoltageData.discography[2].year} • {neonVoltageData.discography[2].trackCount} tracks</p>
-                  <p className="text-white/80 mb-6" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
-                    {neonVoltageData.discography[2].description}
-                  </p>
-                </div>
-                
-                <div className="space-y-3">
-                  <h4 className="text-sm font-semibold text-white/90 uppercase tracking-wider">Hit Singles</h4>
-                  {neonVoltageData.discography[2].hitSingles.map((single, index) => (
-                    <div key={index} className="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
-                      <Play className="h-4 w-4 text-pink-400" />
-                      <span className="text-white">{single}</span>
+            </ScrollReveal>
+
+{latestAlbum && (
+              <div className="grid md:grid-cols-2 gap-12 items-center">
+                <ScrollReveal config={{ variant: 'slideLeft', delay: 0.3 }}>
+                  <div className="space-y-6">
+                    <div className="aspect-square bg-gradient-to-br from-pink-500/20 to-cyan-500/20 rounded-lg border border-pink-500/30 flex items-center justify-center">
+                      {latestAlbum.album_art_url ? (
+                        <img 
+                          src={latestAlbum.album_art_url} 
+                          alt={latestAlbum.title}
+                          className="w-full h-full object-cover rounded-lg"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            e.currentTarget.nextElementSibling!.style.display = 'flex';
+                          }}
+                        />
+                      ) : null}
+                      <div className="text-6xl">🎵</div>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                </ScrollReveal>
 
-                <div className="flex gap-3">
-                  <Button className="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700">
-                    <Play className="h-4 w-4 mr-2" />
-                    Play Album
-                  </Button>
-                  <Button variant="outline" className="border-cyan-400 text-cyan-300 hover:bg-cyan-400/10">
-                    <Volume2 className="h-4 w-4 mr-2" />
-                    Listen on Spotify
-                  </Button>
-                </div>
+                <ScrollReveal config={{ variant: 'slideRight', delay: 0.4 }}>
+                  <div className="space-y-6">
+                    <ScrollReveal config={{ variant: 'fadeIn', delay: 0.5 }}>
+                      <div>
+                        <h3 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
+                          {latestAlbum.title}
+                        </h3>
+                        <p className="text-cyan-300 mb-4">
+                          {new Date(latestAlbum.release_date).getFullYear()} • {latestAlbum.track_count || latestAlbum.tracks?.length || 0} tracks
+                        </p>
+                        <p className="text-white/80 mb-6" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
+                          {latestAlbum.description}
+                        </p>
+                      </div>
+                    </ScrollReveal>
+                    
+                    <ScrollReveal config={{ variant: 'staggerChildren', delay: 0.6, stagger: 0.1 }}>
+                      <div className="space-y-3">
+                        <h4 className="text-sm font-semibold text-white/90 uppercase tracking-wider">Top Tracks</h4>
+                        {latestAlbum.tracks?.slice(0, 3).map((track) => (
+                          <div key={track.id} className="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+                            <Play className="h-4 w-4 text-pink-400" />
+                            <span className="text-white">{track.title}</span>
+                            {track.duration_seconds && (
+                              <span className="text-white/60 text-sm ml-auto">
+                                {Math.floor(track.duration_seconds / 60)}:{(track.duration_seconds % 60).toString().padStart(2, '0')}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollReveal>
+
+                    <ScrollReveal config={{ variant: 'bounceIn', delay: 0.8 }}>
+                      <div className="flex gap-3">
+                        <Button className="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700">
+                          <Play className="h-4 w-4 mr-2" />
+                          Play Album
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          className="border-cyan-400 text-cyan-300 hover:bg-cyan-400/10"
+                          onClick={() => latestAlbum.streaming_links?.spotify && window.open(latestAlbum.streaming_links.spotify, '_blank')}
+                        >
+                          <Volume2 className="h-4 w-4 mr-2" />
+                          Listen on Spotify
+                        </Button>
+                      </div>
+                    </ScrollReveal>
+                  </div>
+                </ScrollReveal>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Upcoming Tour Dates */}
+      {/* Neon Letters Transition to Tour Section */}
+      <NeonLettersTransition />
+
+      {/* Upcoming Tour Dates with Spectacular Scroll Animations */}
       <section id="tour" className="py-20 bg-gradient-to-b from-black to-gray-900">
         <div className="container">
           <div className="mx-auto max-w-4xl">
-            <div className="text-center space-y-4 mb-16">
-              <h2 className="text-3xl font-heading font-bold tracking-tighter sm:text-4xl text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-                Voltage Rising World Tour
-              </h2>
-              <p className="text-lg text-white/80" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
-                Experience our most ambitious live show yet with cutting-edge visuals and immersive audio
-              </p>
-            </div>
+            <ScrollReveal config={{ variant: 'slideUp', delay: 0.2 }}>
+              <div className="text-center space-y-4 mb-16">
+                <ElectricSurgeTitle className="text-5xl md:text-7xl font-heading font-bold tracking-tighter text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
+                  WORLD TOUR
+                </ElectricSurgeTitle>
+                <p className="text-lg text-white/80" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
+                  Experience our most ambitious live show yet with cutting-edge visuals and immersive audio
+                </p>
+              </div>
+            </ScrollReveal>
 
-            <div className="space-y-4">
-              {neonVoltageData.tourDates.slice(0, 6).map((date) => (
-                <Card key={date.id} className="bg-black/40 border-white/10 hover:border-pink-500/30 transition-colors">
+            <ScrollRevealBatch config={{ variant: 'cardStack', stagger: 0.15, delay: 0.3 }} className="space-y-4">
+              {bandData.tourDates.slice(0, 6).map((date) => (
+                <Card key={date.id} className="batch-item bg-black/40 border-white/10 hover:border-pink-500/30 transition-colors">
                   <CardContent className="p-6">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex flex-col md:flex-row md:items-center gap-4">
@@ -129,111 +197,162 @@ export default function Home() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        {date.soldOut && (
+                        {date.status === 'sold_out' && (
                           <span className="px-3 py-1 text-xs font-semibold bg-red-500/20 text-red-300 rounded-full border border-red-500/30">
                             SOLD OUT
                           </span>
                         )}
                         <Button 
-                          variant={date.soldOut ? "ghost" : "default"}
-                          disabled={date.soldOut}
-                          className={date.soldOut ? "text-white/50" : "bg-gradient-to-r from-pink-500 to-cyan-500 hover:from-pink-600 hover:to-cyan-600"}
+                          variant={date.status === 'sold_out' ? "ghost" : "default"}
+                          disabled={date.status === 'sold_out'}
+                          className={date.status === 'sold_out' ? "text-white/50" : "bg-gradient-to-r from-pink-500 to-cyan-500 hover:from-pink-600 hover:to-cyan-600"}
+                          onClick={() => date.status !== 'sold_out' && date.ticket_url && window.open(date.ticket_url, '_blank')}
                         >
-                          {date.soldOut ? "Sold Out" : "Get Tickets"}
+                          {date.status === 'sold_out' ? "Sold Out" : "Get Tickets"}
                         </Button>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </ScrollRevealBatch>
 
-            <div className="text-center mt-8">
-              <Button variant="outline" className="border-cyan-400 text-cyan-300 hover:bg-cyan-400/10">
-                View All Tour Dates
-              </Button>
-            </div>
+            <ScrollReveal config={{ variant: 'bounceIn', delay: 0.8 }}>
+              <div className="text-center mt-8">
+                <Button variant="outline" className="border-cyan-400 text-cyan-300 hover:bg-cyan-400/10">
+                  View All Tour Dates
+                </Button>
+              </div>
+            </ScrollReveal>
           </div>
         </div>
       </section>
 
-      {/* Band Members */}
+      {/* Second Logo Transition to Band Section */}
+      <SecondLogoTransition />
+
+      {/* Band Members with Wave Animation */}
       <section id="about" className="py-20 bg-gradient-to-b from-gray-900 to-black">
         <div className="container">
           <div className="mx-auto max-w-6xl">
-            <div className="text-center space-y-4 mb-16">
-              <h2 className="text-3xl font-heading font-bold tracking-tighter sm:text-4xl text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-                The Band
-              </h2>
-              <p className="text-lg text-white/80 max-w-2xl mx-auto" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
-                {neonVoltageData.bandInfo.description}
-              </p>
-            </div>
+            <ScrollReveal config={{ variant: 'rotateIn', delay: 0.2 }}>
+              <div className="text-center space-y-4 mb-16">
+                <DigitalFlickerTitle className="text-5xl md:text-7xl font-heading font-bold tracking-tighter text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
+                  THE BAND
+                </DigitalFlickerTitle>
+                <p className="text-lg text-white/80 max-w-2xl mx-auto" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
+                  {bandData.bandInfo.description}
+                </p>
+              </div>
+            </ScrollReveal>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {neonVoltageData.bandMembers.map((member) => (
-                <Card key={member.id} className="bg-gradient-to-b from-black/60 to-gray-900/60 border-white/10 hover:border-pink-500/30 transition-colors group">
-                  <CardContent className="p-6 text-center">
-                    <div className="w-24 h-24 mx-auto mb-4 bg-gradient-to-br from-pink-500/20 to-cyan-500/20 rounded-full flex items-center justify-center border-2 border-pink-500/30 group-hover:border-cyan-500/50 transition-colors">
-                      <Users className="h-8 w-8 text-cyan-400" />
-                    </div>
-                    <h3 className="text-lg font-semibold text-white mb-1" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-                      {member.name}
-                    </h3>
-                    <p className="text-pink-300 text-sm font-medium mb-2">"{member.stageName}"</p>
-                    <p className="text-white/80 text-sm mb-3">{member.role}</p>
-                    <p className="text-white/60 text-xs leading-relaxed">{member.style}</p>
-                    <div className="mt-4 text-xs text-cyan-300">
-                      {member.social.platform}: {member.social.followers}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <ScrollReveal config={{ variant: 'wave', stagger: 0.2, delay: 0.4 }}>
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                {bandData.bandMembers.map((member) => (
+                  <Card key={member.id} className="bg-gradient-to-b from-black/60 to-gray-900/60 border-white/10 hover:border-pink-500/30 transition-colors group">
+                    <CardContent className="p-6 text-center">
+                      <div className="w-24 h-24 mx-auto mb-4 bg-gradient-to-br from-pink-500/20 to-cyan-500/20 rounded-full flex items-center justify-center border-2 border-pink-500/30 group-hover:border-cyan-500/50 transition-colors">
+                        {member.image_url ? (
+                          <img 
+                            src={member.image_url} 
+                            alt={member.name}
+                            className="w-full h-full object-cover rounded-full"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              e.currentTarget.nextElementSibling!.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <Users className="h-8 w-8 text-cyan-400" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-white mb-1" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
+                        {member.name}
+                      </h3>
+                      <p className="text-pink-300 text-sm font-medium mb-2">"{member.stage_name || member.name}"</p>
+                      <p className="text-white/80 text-sm mb-3">{member.role}</p>
+                      <p className="text-white/60 text-xs leading-relaxed">{member.style}</p>
+                      {member.social_links && (
+                        <div className="mt-4 text-xs text-cyan-300">
+                          {Object.keys(member.social_links)[0]}: {Object.values(member.social_links)[0]}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </ScrollReveal>
           </div>
         </div>
       </section>
 
-      {/* Social Media & Contact */}
+      {/* Final Video Transition to Contact Section */}
+      <SectionTransition
+        videoSrc="/assets/videos/future-nostalgia/neon-letters.mp4"
+        poster="/assets/images/future-nostalgia/neon-letters.png"
+        height="25vh"
+        variant="slide"
+        overlayOpacity={0.7}
+      />
+
+      {/* Social Media & Contact with Elastic Animations */}
       <section id="contact" className="py-20 bg-black">
         <div className="container">
           <div className="mx-auto max-w-4xl text-center">
-            <div className="space-y-4 mb-12">
-              <h2 className="text-3xl font-heading font-bold tracking-tighter sm:text-4xl text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-                Stay Connected
-              </h2>
-              <p className="text-lg text-white/80" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
-                Follow us for the latest updates, behind-the-scenes content, and exclusive releases
-              </p>
-            </div>
+            <ScrollReveal config={{ variant: 'elasticIn', delay: 0.2 }}>
+              <div className="space-y-4 mb-12">
+                <RetroWaveTitle className="text-5xl md:text-7xl font-heading font-bold tracking-tighter text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
+                  STAY CONNECTED
+                </RetroWaveTitle>
+                <p className="text-lg text-white/80" style={{ fontFamily: 'Rajdhani, system-ui, sans-serif' }}>
+                  Follow us for the latest updates, behind-the-scenes content, and exclusive releases
+                </p>
+              </div>
+            </ScrollReveal>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
-              {neonVoltageData.socialMedia.slice(0, 4).map((social) => (
-                <Card key={social.platform} className="bg-gradient-to-b from-black/60 to-gray-900/60 border-white/10 hover:border-pink-500/30 transition-colors group cursor-pointer">
-                  <CardContent className="p-6 text-center">
-                    <div className="w-12 h-12 mx-auto mb-3 bg-gradient-to-br from-pink-500/20 to-cyan-500/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
-                      {social.platform === 'Instagram' && <Instagram className="h-6 w-6 text-pink-400" />}
-                      {social.platform === 'YouTube' && <Youtube className="h-6 w-6 text-red-400" />}
-                      {social.platform === 'TikTok' && <Music className="h-6 w-6 text-cyan-400" />}
-                      {social.platform === 'Twitter/X' && <Users className="h-6 w-6 text-blue-400" />}
-                    </div>
-                    <h3 className="text-sm font-semibold text-white mb-1">{social.platform}</h3>
-                    <p className="text-cyan-300 text-lg font-bold">{social.followers}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <ScrollReveal config={{ variant: 'scaleIn', stagger: 0.1, delay: 0.4 }}>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
+                {bandData.socialMedia.slice(0, 4).map((social) => (
+                  <Card 
+                    key={social.id} 
+                    className="bg-gradient-to-b from-black/60 to-gray-900/60 border-white/10 hover:border-pink-500/30 transition-colors group cursor-pointer"
+                    onClick={() => social.profile_url && window.open(social.profile_url, '_blank')}
+                  >
+                    <CardContent className="p-6 text-center">
+                      <div className="w-12 h-12 mx-auto mb-3 bg-gradient-to-br from-pink-500/20 to-cyan-500/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                        {social.platform === 'instagram' && <Instagram className="h-6 w-6 text-pink-400" />}
+                        {social.platform === 'youtube' && <Youtube className="h-6 w-6 text-red-400" />}
+                        {social.platform === 'tiktok' && <Music className="h-6 w-6 text-cyan-400" />}
+                        {social.platform === 'twitter' && <Users className="h-6 w-6 text-blue-400" />}
+                        {!['instagram', 'youtube', 'tiktok', 'twitter'].includes(social.platform) && (
+                          <Music className="h-6 w-6 text-cyan-400" />
+                        )}
+                      </div>
+                      <h3 className="text-sm font-semibold text-white mb-1 capitalize">{social.platform}</h3>
+                      <p className="text-cyan-300 text-lg font-bold">
+                        {social.follower_count ? `${(social.follower_count / 1000).toFixed(1)}K` : '0'}
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </ScrollReveal>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button className="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700">
-                <Music className="h-4 w-4 mr-2" />
-                Subscribe to Newsletter
-              </Button>
-              <Button variant="outline" className="border-cyan-400 text-cyan-300 hover:bg-cyan-400/10">
-                <Calendar className="h-4 w-4 mr-2" />
-                Book Us
-              </Button>
-            </div>
+            <ScrollReveal config={{ variant: 'bounceIn', delay: 0.6 }}>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Button className="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700">
+                  <Music className="h-4 w-4 mr-2" />
+                  Subscribe to Newsletter
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="border-cyan-400 text-cyan-300 hover:bg-cyan-400/10"
+                  onClick={() => bandData.bandInfo.booking && window.open(`mailto:${bandData.bandInfo.booking}`, '_blank')}
+                >
+                  <Calendar className="h-4 w-4 mr-2" />
+                  Book Us
+                </Button>
+              </div>
+            </ScrollReveal>
           </div>
         </div>
       </section>
@@ -247,15 +366,19 @@ export default function Home() {
                 <Music className="h-4 w-4 text-white" />
               </div>
               <span className="font-heading font-semibold text-white" style={{ fontFamily: 'Orbitron, system-ui, sans-serif' }}>
-                {neonVoltageData.bandInfo.name}
+                {bandData.bandInfo.name}
               </span>
             </div>
             <p className="text-sm text-white/60">
-              © 2024 {neonVoltageData.bandInfo.name}. {neonVoltageData.bandInfo.tagline}
+              © 2024 {bandData.bandInfo.name}. {bandData.bandInfo.tagline}
             </p>
           </div>
         </div>
       </footer>
     </div>
   );
+}
+
+export default function Home() {
+  return <BandHomePage />;
 }

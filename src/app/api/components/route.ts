@@ -233,7 +233,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let responseData: any = {
+    const responseData: any = {
       configurations: tenant.components
     };
 

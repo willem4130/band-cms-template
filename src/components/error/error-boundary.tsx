@@ -9,7 +9,7 @@ import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { config } from '@/lib/config/env';
+import { clientConfig } from '@/lib/config/client-env';
 
 interface Props {
   children: ReactNode;
@@ -66,12 +66,12 @@ export class ErrorBoundary extends Component<Props, State> {
     };
 
     // Log to console in development
-    if (config.env.isDevelopment) {
+    if (clientConfig.env.isDevelopment) {
       console.error('Error Boundary caught an error:', errorDetails);
     }
 
     // In production, send to error reporting service
-    if (config.env.isProduction) {
+    if (clientConfig.env.isProduction) {
       this.reportError(errorDetails);
     }
   };
@@ -202,7 +202,7 @@ function ErrorFallback({
           }
         </p>
 
-        {config.env.isDevelopment && error && (
+        {clientConfig.env.isDevelopment && error && (
           <details className="mb-6 text-left">
             <summary className="cursor-pointer text-sm text-gray-500 hover:text-gray-400 mb-2">
               Error Details (Development Only)
@@ -263,7 +263,7 @@ function ErrorFallback({
           </>
         )}
 
-        {config.env.isDevelopment && (
+        {clientConfig.env.isDevelopment && (
           <Button
             variant="ghost"
             onClick={() => {

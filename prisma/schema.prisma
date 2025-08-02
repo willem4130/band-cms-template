@@ -7,9 +7,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 // ==================== TENANT & AUTH MODELS ====================
@@ -122,7 +121,7 @@ model Band {
   // Basic Info
   name        String
   slug        String   @unique // URL-safe version of band name
-  genre       String[]
+  genre       String   // JSON string for multiple genres
   location    String?
   description String?
   bio         String?  // Longer biography
@@ -197,7 +196,7 @@ model Album {
   slug        String
   description String?
   releaseDate DateTime?
-  genre       String[]
+  genre       String   // JSON string for multiple genres
   
   // Media & Links
   coverUrl    String?
@@ -499,7 +498,7 @@ model Page {
   // Page Info
   title       String
   slug        String
-  content     String   @db.Text
+  content     String
   excerpt     String?
   
   // Page Builder
@@ -509,7 +508,7 @@ model Page {
   // SEO
   metaTitle       String?
   metaDescription String?
-  metaKeywords    String[]
+  metaKeywords    String   // JSON string for keywords array
   ogImage         String?
   
   // Status & Publishing
@@ -537,18 +536,18 @@ model Post {
   // Post Info
   title       String
   slug        String
-  content     String   @db.Text
+  content     String
   excerpt     String?
   featuredImage String?
   
   // Categories & Tags
-  categories  String[]
-  tags        String[]
+  categories  String   // JSON string for categories array
+  tags        String   // JSON string for tags array
   
   // SEO
   metaTitle       String?
   metaDescription String?
-  metaKeywords    String[]
+  metaKeywords    String   // JSON string for keywords array
   ogImage         String?
   
   // Status & Publishing
@@ -594,7 +593,7 @@ model Media {
   // Organization
   alt         String?
   caption     String?
-  tags        String[]
+  tags        String   // JSON string for tags array
   folder      String?
   
   // Usage
@@ -642,7 +641,7 @@ model Analytics {
   tenantId  String
   
   // Time & Page
-  date      DateTime @db.Date
+  date      DateTime
   page      String?
   
   // Metrics

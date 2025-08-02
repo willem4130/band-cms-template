@@ -3,27 +3,21 @@
  * Production-ready Prisma client with connection pooling and error handling
  */
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { config } from '@/lib/config/env';
 
 declare global {
-  // eslint-disable-next-line no-var
+   
   var __prisma: PrismaClient | undefined;
 }
 
 // Database configuration options
 const databaseConfig = {
-  log: config.env.isDevelopment 
+  log: process.env.NODE_ENV === 'development'
     ? ['query', 'error', 'warn'] as const
     : ['error'] as const,
   
   errorFormat: 'pretty' as const,
-  
-  datasources: {
-    db: {
-      url: config.database.url,
-    },
-  },
 };
 
 // Create Prisma client with proper configuration

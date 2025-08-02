@@ -71,7 +71,7 @@ export const renderWithCMS = (
 };
 
 // Mock API responses
-export const mockApiResponse = <T>(data: T, options = {}) => ({
+export const mockApiResponse = <T,>(data: T, options = {}) => ({
   ok: true,
   status: 200,
   json: vi.fn().mockResolvedValue({ success: true, data }),
