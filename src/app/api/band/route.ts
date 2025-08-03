@@ -1,13 +1,14 @@
 /**
  * Band Data CRUD API
  * Manages band information, members, albums, tours, and social media
+ * Now with JWT authentication and tenant isolation
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
+import { withAuth, requireEditor } from '@/lib/auth/jwt-middleware';
+import { withTenant, requireContentAccess, createTenantQuery } from '@/lib/auth/tenant-middleware';
+import { db } from '@/lib/db/client';
 
 // Validation schemas
 const BandUpdateSchema = z.object({
@@ -25,8 +26,8 @@ const BandUpdateSchema = z.object({
   isActive: z.boolean().optional()
 });
 
-// GET - Fetch band data
-export async function GET(request: NextRequest) {
+// GET - Fetch band data (with authentication and tenant isolation)
+export const GET = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
@@ -39,45 +40,54 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Build include object based on query params
-    const includeOptions: Record<string, unknown> = {};
-    if (include.includes('members')) includeOptions.members = { where: { isActive: true }, orderBy: { sortOrder: 'asc' } };
-    if (include.includes('albums')) {
-      includeOptions.albums = {
-        where: { isPublished: true },
-        orderBy: { sortOrder: 'asc' },
-        include: include.includes('tracks') ? { tracks: { orderBy: { trackNumber: 'asc' } } } : undefined
-      };
-    }
-    if (include.includes('tours')) {
-      includeOptions.tours = {
-        where: { isActive: true },
-        orderBy: { startDate: 'desc' },
-        include: include.includes('shows') ? { shows: { orderBy: { date: 'asc' } } } : undefined
-      };
-    }
-    if (include.includes('social')) includeOptions.socialMedia = { where: { isActive: true } };
-
-    const tenant = await prisma.tenant.findUnique({
-      where: { slug: tenantSlug },
-      include: {
-        band: {
-          include: includeOptions
-        }
+    // Use tenant middleware for access control
+    const tenantResult = await withTenant(async (tenantRequest) => {
+      const { tenant } = tenantRequest;
+      
+      // Build include object based on query params
+      const includeOptions: Record<string, unknown> = {};
+      if (include.includes('members')) includeOptions.members = { where: { isActive: true }, orderBy: { sortOrder: 'asc' } };
+      if (include.includes('albums')) {
+        includeOptions.albums = {
+          where: { isPublished: true },
+          orderBy: { sortOrder: 'asc' },
+          include: include.includes('tracks') ? { tracks: { orderBy: { trackNumber: 'asc' } } } : undefined
+        };
       }
-    });
+      if (include.includes('tours')) {
+        includeOptions.tours = {
+          where: { isActive: true },
+          orderBy: { startDate: 'desc' },
+          include: include.includes('shows') ? { shows: { orderBy: { date: 'asc' } } } : undefined
+        };
+      }
+      if (include.includes('social')) includeOptions.socialMedia = { where: { isActive: true } };
 
-    if (!tenant?.band) {
-      return NextResponse.json(
-        { error: 'Band not found for this tenant' },
-        { status: 404 }
-      );
-    }
+      // Find band with tenant isolation
+      const band = await db.band.findUnique({
+        where: { tenantId: tenant.tenantId },
+        include: includeOptions
+      });
 
-    return NextResponse.json({
-      success: true,
-      data: tenant.band
-    });
+      if (!band) {
+        return NextResponse.json(
+          { error: 'Band not found for this tenant' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: band,
+        tenant: {
+          slug: tenant.tenantSlug,
+          subscription: tenant.subscription
+        }
+      });
+
+    })(request, request.user, tenantSlug);
+
+    return tenantResult;
 
   } catch (error) {
     console.error('Get band error:', error);
@@ -85,13 +95,11 @@ export async function GET(request: NextRequest) {
       { error: 'Failed to fetch band data', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
-}
+});
 
-// PUT - Update band data
-export async function PUT(request: NextRequest) {
+// PUT - Update band data (with authentication and tenant isolation)
+export const PUT = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
@@ -106,46 +114,45 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const validatedData = BandUpdateSchema.parse(body);
 
-    // Find tenant and band
-    const tenant = await prisma.tenant.findUnique({
-      where: { slug: tenantSlug },
-      include: { band: true }
-    });
+    // Use tenant middleware with content access requirement
+    const tenantResult = await withTenant(async (tenantRequest) => {
+      const { tenant } = tenantRequest;
 
-    if (!tenant?.band) {
-      return NextResponse.json(
-        { error: 'Band not found for this tenant' },
-        { status: 404 }
-      );
-    }
-
-    // Convert genre array to string if present
-    const updateData: any = {
-      ...validatedData,
-      updatedAt: new Date()
-    };
-    
-    if (validatedData.genre) {
-      updateData.genre = validatedData.genre.join(', ');
-    }
-
-    // Update band
-    const updatedBand = await prisma.band.update({
-      where: { id: tenant.band.id },
-      data: updateData,
-      include: {
-        members: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } },
-        albums: { where: { isPublished: true }, orderBy: { sortOrder: 'asc' } },
-        tours: { where: { isActive: true }, orderBy: { startDate: 'desc' } },
-        socialMedia: { where: { isActive: true } }
+      // Convert genre array to string if present
+      const updateData: any = {
+        ...validatedData,
+        updatedAt: new Date()
+      };
+      
+      if (validatedData.genre) {
+        updateData.genre = validatedData.genre.join(', ');
       }
-    });
 
-    return NextResponse.json({
-      success: true,
-      message: 'Band updated successfully',
-      data: updatedBand
-    });
+      // Update band with tenant isolation
+      const updatedBand = await db.band.update({
+        where: { tenantId: tenant.tenantId },
+        data: updateData,
+        include: {
+          members: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } },
+          albums: { where: { isPublished: true }, orderBy: { sortOrder: 'asc' } },
+          tours: { where: { isActive: true }, orderBy: { startDate: 'desc' } },
+          socialMedia: { where: { isActive: true } }
+        }
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: 'Band updated successfully',
+        data: updatedBand,
+        tenant: {
+          slug: tenant.tenantSlug,
+          subscription: tenant.subscription
+        }
+      });
+
+    }, requireContentAccess)(request, request.user, tenantSlug);
+
+    return tenantResult;
 
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -160,7 +167,5 @@ export async function PUT(request: NextRequest) {
       { error: 'Failed to update band', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
-}
+}, requireEditor);
