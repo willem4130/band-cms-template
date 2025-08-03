@@ -3,25 +3,21 @@
  * Professional black/white/neon-orange design with premium UX
  */
 
-'use client';
+"use client";
 
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-provider';
-import { CmsSidebar } from './layout/cms-sidebar';
-import { CmsHeader } from './layout/cms-header';
-import { CMSContent } from './cms-content';
-import { CMSPreview } from './cms-preview';
-import { MediaLibrary } from './media/media-library';
-import { NotificationCenter } from './notifications/notification-center';
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useCMS } from "@/contexts/cms-provider";
+import { CmsSidebar } from "./layout/cms-sidebar";
+import { CmsHeader } from "./layout/cms-header";
+import { CMSContent } from "./cms-content";
+import { CMSPreview } from "./cms-preview";
+import { CMSMediaLibrary } from "./media/cms-media-library";
+import { NotificationCenter } from "./notifications/notification-center";
 
 export function CMSLayout() {
-  const { 
-    sidebarCollapsed, 
-    showPreview, 
-    mediaLibraryOpen, 
-    isLoading 
-  } = useCMS();
+  const { sidebarCollapsed, showPreview, mediaLibraryOpen, isLoading } =
+    useCMS();
 
   return (
     <div className="relative min-h-screen bg-black text-white overflow-hidden">
@@ -29,31 +25,31 @@ export function CMSLayout() {
       <div className="fixed inset-0 pointer-events-none">
         {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 via-transparent to-transparent" />
-        
+
         {/* Animated Grid */}
-        <div 
+        <div
           className="absolute inset-0 opacity-20"
           style={{
             backgroundImage: `
               linear-gradient(rgba(255, 107, 53, 0.1) 1px, transparent 1px),
               linear-gradient(90deg, rgba(255, 107, 53, 0.1) 1px, transparent 1px)
             `,
-            backgroundSize: '50px 50px'
+            backgroundSize: "50px 50px",
           }}
         />
-        
+
         {/* Floating Orbs */}
         <motion.div
           className="absolute top-1/4 left-1/4 w-64 h-64 bg-orange-500/10 rounded-full blur-3xl"
           animate={{
             x: [0, 100, 0],
             y: [0, -50, 0],
-            scale: [1, 1.2, 1]
+            scale: [1, 1.2, 1],
           }}
           transition={{
             duration: 20,
             repeat: Infinity,
-            ease: "linear"
+            ease: "linear",
           }}
         />
         <motion.div
@@ -61,12 +57,12 @@ export function CMSLayout() {
           animate={{
             x: [0, -80, 0],
             y: [0, 60, 0],
-            scale: [1, 0.8, 1]
+            scale: [1, 0.8, 1],
           }}
           transition={{
             duration: 15,
             repeat: Infinity,
-            ease: "linear"
+            ease: "linear",
           }}
         />
       </div>
@@ -76,18 +72,21 @@ export function CMSLayout() {
         {/* Sidebar */}
         <motion.aside
           initial={{ x: 0 }}
-          animate={{ 
+          animate={{
             x: sidebarCollapsed ? -220 : 0,
-            width: sidebarCollapsed ? 60 : 280
+            width: sidebarCollapsed ? 60 : 280,
           }}
-          transition={{ 
-            type: "spring", 
-            stiffness: 300, 
-            damping: 30 
+          transition={{
+            type: "spring",
+            stiffness: 300,
+            damping: 30,
           }}
           className="flex-shrink-0 bg-gray-950/95 backdrop-blur-xl border-r border-gray-800/50 shadow-2xl"
         >
-          <CmsSidebar />
+          <CmsSidebar 
+            isCollapsed={sidebarCollapsed}
+            onToggleCollapse={() => {}} // Handle via CMS context
+          />
         </motion.aside>
 
         {/* Main Content Area */}
@@ -96,11 +95,11 @@ export function CMSLayout() {
           <motion.header
             initial={{ y: 0 }}
             animate={{ y: 0 }}
-            transition={{ 
-              type: "spring", 
-              stiffness: 300, 
+            transition={{
+              type: "spring",
+              stiffness: 300,
               damping: 30,
-              delay: 0.1 
+              delay: 0.1,
             }}
             className="flex-shrink-0 h-16 bg-gray-900/95 backdrop-blur-xl border-b border-gray-800/50 shadow-lg"
           >
@@ -113,12 +112,12 @@ export function CMSLayout() {
             <motion.main
               initial={{ opacity: 1, y: 0 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ 
+              transition={{
                 duration: 0.5,
-                delay: 0.2 
+                delay: 0.2,
               }}
               className={`flex-1 overflow-auto transition-all duration-300 ${
-                showPreview ? 'w-1/2' : 'w-full'
+                showPreview ? "w-1/2" : "w-full"
               }`}
             >
               <CMSContent />
@@ -128,13 +127,13 @@ export function CMSLayout() {
             <AnimatePresence>
               {showPreview && (
                 <motion.aside
-                  initial={{ x: '100%', opacity: 0 }}
+                  initial={{ x: "100%", opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
-                  exit={{ x: '100%', opacity: 0 }}
-                  transition={{ 
-                    type: "spring", 
-                    stiffness: 300, 
-                    damping: 30 
+                  exit={{ x: "100%", opacity: 0 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 300,
+                    damping: 30,
                   }}
                   className="w-1/2 bg-gray-950/95 backdrop-blur-xl border-l border-gray-800/50 shadow-2xl"
                 >
@@ -160,14 +159,14 @@ export function CMSLayout() {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              transition={{ 
-                type: "spring", 
-                stiffness: 300, 
-                damping: 30 
+              transition={{
+                type: "spring",
+                stiffness: 300,
+                damping: 30,
               }}
               className="w-full max-w-6xl h-[80vh] bg-gray-950 rounded-2xl border border-gray-800 shadow-2xl overflow-hidden"
             >
-              <MediaLibrary />
+              <CMSMediaLibrary />
             </motion.div>
           </motion.div>
         )}

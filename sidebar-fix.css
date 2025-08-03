@@ -1,0 +1,16 @@
+/* Temporary fix for CMS sidebar visibility */
+.cms-sidebar .nav-item div[style*="opacity:0"] {
+  opacity: 1 !important;
+  width: auto !important;
+}
+
+.cms-sidebar .nav-item span {
+  opacity: 1 !important;
+}
+
+/* Ensure sidebar is always visible */
+.cms-sidebar {
+  position: relative !important;
+  transform: none !important;
+  width: 280px !important;
+}

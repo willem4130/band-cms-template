@@ -3,37 +3,40 @@
  * Comprehensive health checks and monitoring for production deployment
  */
 
-import { z } from 'zod';
-import { PrismaClient } from '@prisma/client';
-import { config } from '@/lib/config/environment';
+import { z } from "zod";
+import { PrismaClient } from "@prisma/client";
+import { config } from "@/lib/config/environment";
 
 // Health check result schema
 export const HealthCheckResultSchema = z.object({
   service: z.string(),
-  status: z.enum(['healthy', 'unhealthy', 'degraded', 'unknown']),
+  status: z.enum(["healthy", "unhealthy", "degraded", "unknown"]),
   responseTime: z.number(),
   timestamp: z.date(),
-  details: z.record(z.any()).optional(),
-  error: z.string().optional()
+  details: z.record(z.string(), z.unknown()).optional(),
+  error: z.string().optional(),
 });
 
 export type HealthCheckResult = z.infer<typeof HealthCheckResultSchema>;
 
 // System health status
 export const SystemHealthSchema = z.object({
-  overall: z.enum(['healthy', 'unhealthy', 'degraded']),
+  overall: z.enum(["healthy", "unhealthy", "degraded"]),
   services: z.array(HealthCheckResultSchema),
   summary: z.object({
     healthy: z.number(),
     unhealthy: z.number(),
     degraded: z.number(),
-    total: z.number()
+    total: z.number(),
   }),
   timestamp: z.date(),
-  uptime: z.number()
+  uptime: z.number(),
 });
 
 export type SystemHealth = z.infer<typeof SystemHealthSchema>;
+
+// Health status type alias
+type HealthStatus = "healthy" | "unhealthy" | "degraded";
 
 // Health check configuration
 export interface HealthCheckConfig {
@@ -57,18 +60,19 @@ export const DEFAULT_HEALTH_CONFIG: HealthCheckConfig = {
     responseTime: 1000,
     memoryUsage: 85,
     diskUsage: 85,
-    cpuUsage: 80
-  }
+    cpuUsage: 80,
+  },
 };
 
 /**
  * Health Monitor Class
  */
 export class HealthMonitor {
-  private config: HealthCheckConfig;
-  private prisma: PrismaClient;
-  private startTime: number;
-  private healthChecks: Map<string, () => Promise<HealthCheckResult>> = new Map();
+  private readonly config: HealthCheckConfig;
+  private readonly prisma: PrismaClient;
+  private readonly startTime: number;
+  private readonly healthChecks: Map<string, () => Promise<HealthCheckResult>> =
+    new Map();
 
   constructor(config: Partial<HealthCheckConfig> = {}) {
     this.config = { ...DEFAULT_HEALTH_CONFIG, ...config };
@@ -81,21 +85,23 @@ export class HealthMonitor {
    * Initialize built-in health checks
    */
   private initializeHealthChecks(): void {
-    this.healthChecks.set('database', () => this.checkDatabase());
-    this.healthChecks.set('redis', () => this.checkRedis());
-    this.healthChecks.set('filesystem', () => this.checkFilesystem());
-    this.healthChecks.set('memory', () => this.checkMemory());
-    this.healthChecks.set('disk', () => this.checkDisk());
-    this.healthChecks.set('api', () => this.checkAPI());
-    this.healthChecks.set('external_services', () => this.checkExternalServices());
+    this.healthChecks.set("database", () => this.checkDatabase());
+    this.healthChecks.set("redis", () => this.checkRedis());
+    this.healthChecks.set("filesystem", () => this.checkFilesystem());
+    this.healthChecks.set("memory", () => this.checkMemory());
+    this.healthChecks.set("disk", () => this.checkDisk());
+    this.healthChecks.set("api", () => this.checkAPI());
+    this.healthChecks.set("external_services", () =>
+      this.checkExternalServices(),
+    );
   }
 
   /**
    * Register custom health check
    */
   registerHealthCheck(
-    name: string, 
-    checkFunction: () => Promise<HealthCheckResult>
+    name: string,
+    checkFunction: () => Promise<HealthCheckResult>,
   ): void {
     this.healthChecks.set(name, checkFunction);
   }
@@ -105,18 +111,21 @@ export class HealthMonitor {
    */
   async checkHealth(): Promise<SystemHealth> {
     const results: HealthCheckResult[] = [];
-    
+
     for (const [name, checkFunction] of this.healthChecks) {
       try {
-        const result = await this.runWithTimeout(checkFunction, this.config.timeout);
+        const result = await this.runWithTimeout(
+          checkFunction,
+          this.config.timeout,
+        );
         results.push(result);
       } catch (error) {
         results.push({
           service: name,
-          status: 'unhealthy',
+          status: "unhealthy",
           responseTime: this.config.timeout,
           timestamp: new Date(),
-          error: error instanceof Error ? error.message : String(error)
+          error: error instanceof Error ? error.message : String(error),
         });
       }
     }
@@ -129,13 +138,13 @@ export class HealthMonitor {
    */
   private async runWithTimeout<T>(
     fn: () => Promise<T>,
-    timeout: number
+    timeout: number,
   ): Promise<T> {
     return Promise.race([
       fn(),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Health check timeout')), timeout)
-      )
+        setTimeout(() => reject(new Error("Health check timeout")), timeout),
+      ),
     ]);
   }
 
@@ -144,20 +153,20 @@ export class HealthMonitor {
    */
   private aggregateResults(results: HealthCheckResult[]): SystemHealth {
     const summary = {
-      healthy: results.filter(r => r.status === 'healthy').length,
-      unhealthy: results.filter(r => r.status === 'unhealthy').length,
-      degraded: results.filter(r => r.status === 'degraded').length,
-      total: results.length
+      healthy: results.filter((r) => r.status === "healthy").length,
+      unhealthy: results.filter((r) => r.status === "unhealthy").length,
+      degraded: results.filter((r) => r.status === "degraded").length,
+      total: results.length,
     };
 
-    let overall: 'healthy' | 'unhealthy' | 'degraded';
-    
+    let overall: HealthStatus;
+
     if (summary.unhealthy > 0) {
-      overall = 'unhealthy';
+      overall = "unhealthy";
     } else if (summary.degraded > 0) {
-      overall = 'degraded';
+      overall = "degraded";
     } else {
-      overall = 'healthy';
+      overall = "healthy";
     }
 
     return {
@@ -165,7 +174,7 @@ export class HealthMonitor {
       services: results,
       summary,
       timestamp: new Date(),
-      uptime: Date.now() - this.startTime
+      uptime: Date.now() - this.startTime,
     };
   }
 
@@ -174,38 +183,41 @@ export class HealthMonitor {
    */
   private async checkDatabase(): Promise<HealthCheckResult> {
     const startTime = Date.now();
-    
+
     try {
       // Test basic connectivity
       await this.prisma.$queryRaw`SELECT 1`;
-      
+
       // Test transaction capability
-      await this.prisma.$transaction(async (tx) => {
+      await this.prisma.$transaction(async (tx: PrismaClient) => {
         await tx.$queryRaw`SELECT COUNT(*) FROM "Tenant"`;
       });
 
       const responseTime = Date.now() - startTime;
-      
+
       // Get database statistics
       const stats = await this.getDatabaseStats();
-      
+
       return {
-        service: 'database',
-        status: responseTime < this.config.thresholds.responseTime ? 'healthy' : 'degraded',
+        service: "database",
+        status:
+          responseTime < this.config.thresholds.responseTime
+            ? "healthy"
+            : "degraded",
         responseTime,
         timestamp: new Date(),
         details: {
-          connectionPool: 'active',
-          ...stats
-        }
+          connectionPool: "active",
+          ...stats,
+        },
       };
     } catch (error) {
       return {
-        service: 'database',
-        status: 'unhealthy',
+        service: "database",
+        status: "unhealthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -213,21 +225,21 @@ export class HealthMonitor {
   /**
    * Get database statistics
    */
-  private async getDatabaseStats(): Promise<Record<string, any>> {
+  private async getDatabaseStats(): Promise<Record<string, unknown>> {
     try {
       const [tenantCount, userCount, pageCount] = await Promise.all([
         this.prisma.tenant.count(),
         this.prisma.user.count(),
-        this.prisma.page.count()
+        this.prisma.page.count(),
       ]);
 
       return {
         tenants: tenantCount,
         users: userCount,
-        pages: pageCount
+        pages: pageCount,
       };
-    } catch (error) {
-      return { error: 'Failed to get database stats' };
+    } catch {
+      return { error: "Failed to get database stats" };
     }
   }
 
@@ -236,14 +248,14 @@ export class HealthMonitor {
    */
   private async checkRedis(): Promise<HealthCheckResult> {
     const startTime = Date.now();
-    
+
     if (!config.redis.enabled) {
       return {
-        service: 'redis',
-        status: 'healthy',
+        service: "redis",
+        status: "healthy",
         responseTime: 0,
         timestamp: new Date(),
-        details: { status: 'disabled' }
+        details: { status: "disabled" },
       };
     }
 
@@ -251,24 +263,24 @@ export class HealthMonitor {
       // Redis health check would go here
       // For now, we'll simulate a successful check
       const responseTime = Date.now() - startTime;
-      
+
       return {
-        service: 'redis',
-        status: 'healthy',
+        service: "redis",
+        status: "healthy",
         responseTime,
         timestamp: new Date(),
         details: {
           connected: true,
-          memoryUsage: 'normal'
-        }
+          memoryUsage: "normal",
+        },
       };
     } catch (error) {
       return {
-        service: 'redis',
-        status: 'unhealthy',
+        service: "redis",
+        status: "unhealthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -278,38 +290,38 @@ export class HealthMonitor {
    */
   private async checkFilesystem(): Promise<HealthCheckResult> {
     const startTime = Date.now();
-    
+
     try {
-      const fs = await import('fs/promises');
-      const path = await import('path');
-      
+      const fs = await import("fs/promises");
+      const path = await import("path");
+
       // Check if upload directory is writable
       const uploadDir = config.storage.uploadDir;
-      const testFile = path.join(uploadDir, '.health_check');
-      
+      const testFile = path.join(uploadDir, ".health_check");
+
       await fs.mkdir(uploadDir, { recursive: true });
-      await fs.writeFile(testFile, 'health check');
+      await fs.writeFile(testFile, "health check");
       await fs.unlink(testFile);
-      
+
       const responseTime = Date.now() - startTime;
-      
+
       return {
-        service: 'filesystem',
-        status: 'healthy',
+        service: "filesystem",
+        status: "healthy",
         responseTime,
         timestamp: new Date(),
         details: {
-          uploadDir: 'writable',
-          permissions: 'ok'
-        }
+          uploadDir: "writable",
+          permissions: "ok",
+        },
       };
     } catch (error) {
       return {
-        service: 'filesystem',
-        status: 'unhealthy',
+        service: "filesystem",
+        status: "unhealthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -319,25 +331,25 @@ export class HealthMonitor {
    */
   private async checkMemory(): Promise<HealthCheckResult> {
     const startTime = Date.now();
-    
+
     try {
       const memoryUsage = process.memoryUsage();
       const totalMemory = memoryUsage.heapTotal;
       const usedMemory = memoryUsage.heapUsed;
       const usagePercent = (usedMemory / totalMemory) * 100;
-      
-      let status: 'healthy' | 'degraded' | 'unhealthy';
-      
+
+      let status: HealthStatus;
+
       if (usagePercent > this.config.thresholds.memoryUsage) {
-        status = 'unhealthy';
+        status = "unhealthy";
       } else if (usagePercent > this.config.thresholds.memoryUsage * 0.8) {
-        status = 'degraded';
+        status = "degraded";
       } else {
-        status = 'healthy';
+        status = "healthy";
       }
-      
+
       return {
-        service: 'memory',
+        service: "memory",
         status,
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
@@ -345,16 +357,16 @@ export class HealthMonitor {
           usagePercent: Math.round(usagePercent * 100) / 100,
           heapUsed: Math.round(usedMemory / 1024 / 1024), // MB
           heapTotal: Math.round(totalMemory / 1024 / 1024), // MB
-          external: Math.round(memoryUsage.external / 1024 / 1024) // MB
-        }
+          external: Math.round(memoryUsage.external / 1024 / 1024), // MB
+        },
       };
     } catch (error) {
       return {
-        service: 'memory',
-        status: 'unhealthy',
+        service: "memory",
+        status: "unhealthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -364,51 +376,36 @@ export class HealthMonitor {
    */
   private async checkDisk(): Promise<HealthCheckResult> {
     const startTime = Date.now();
-    
+
     try {
-      const fs = await import('fs/promises');
-      const statvfs = await import('util').then(util => util.promisify(require('fs').statvfs));
-      
-      // Get disk usage for current directory
-      const stats = await statvfs('.');
-      const total = stats.f_blocks * stats.f_frsize;
-      const free = stats.f_bavail * stats.f_frsize;
-      const used = total - free;
-      const usagePercent = (used / total) * 100;
-      
-      let status: 'healthy' | 'degraded' | 'unhealthy';
-      
-      if (usagePercent > this.config.thresholds.diskUsage) {
-        status = 'unhealthy';
-      } else if (usagePercent > this.config.thresholds.diskUsage * 0.8) {
-        status = 'degraded';
-      } else {
-        status = 'healthy';
-      }
-      
+      // Simplified disk check - just verify we can write to the filesystem
+      const fs = await import("fs/promises");
+      const path = await import("path");
+
+      const testFile = path.join(process.cwd(), ".disk_health_check");
+      await fs.writeFile(testFile, "health check");
+      await fs.unlink(testFile);
+
       return {
-        service: 'disk',
-        status,
+        service: "disk",
+        status: "healthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
         details: {
-          usagePercent: Math.round(usagePercent * 100) / 100,
-          totalGB: Math.round(total / 1024 / 1024 / 1024),
-          freeGB: Math.round(free / 1024 / 1024 / 1024),
-          usedGB: Math.round(used / 1024 / 1024 / 1024)
-        }
+          status: "writable",
+          platform: process.platform,
+        },
       };
-    } catch (error) {
-      // Fallback for systems without statvfs
+    } catch {
       return {
-        service: 'disk',
-        status: 'healthy',
+        service: "disk",
+        status: "unhealthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
         details: {
-          status: 'check_unavailable',
-          platform: process.platform
-        }
+          status: "write_failed",
+          platform: process.platform,
+        },
       };
     }
   }
@@ -418,45 +415,45 @@ export class HealthMonitor {
    */
   private async checkAPI(): Promise<HealthCheckResult> {
     const startTime = Date.now();
-    
+
     try {
       // Test internal API endpoints
-      const endpoints = ['/api/health', '/api/config/status'];
+      const endpoints = ["/api/health", "/api/config/status"];
       const results = await Promise.allSettled(
-        endpoints.map(endpoint => this.testEndpoint(endpoint))
+        endpoints.map(() => this.testEndpoint()),
       );
-      
-      const successful = results.filter(r => r.status === 'fulfilled').length;
+
+      const successful = results.filter((r) => r.status === "fulfilled").length;
       const total = results.length;
-      
-      let status: 'healthy' | 'degraded' | 'unhealthy';
-      
+
+      let status: HealthStatus;
+
       if (successful === total) {
-        status = 'healthy';
+        status = "healthy";
       } else if (successful > 0) {
-        status = 'degraded';
+        status = "degraded";
       } else {
-        status = 'unhealthy';
+        status = "unhealthy";
       }
-      
+
       return {
-        service: 'api',
+        service: "api",
         status,
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
         details: {
           endpointsChecked: total,
           successful,
-          failed: total - successful
-        }
+          failed: total - successful,
+        },
       };
     } catch (error) {
       return {
-        service: 'api',
-        status: 'unhealthy',
+        service: "api",
+        status: "unhealthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -464,14 +461,10 @@ export class HealthMonitor {
   /**
    * Test API endpoint
    */
-  private async testEndpoint(path: string): Promise<boolean> {
-    try {
-      // This would make an actual HTTP request in a real implementation
-      // For now, we'll simulate success
-      return true;
-    } catch (error) {
-      return false;
-    }
+  private async testEndpoint(): Promise<boolean> {
+    // This would make an actual HTTP request in a real implementation
+    // For now, we'll simulate success
+    return true;
   }
 
   /**
@@ -479,67 +472,67 @@ export class HealthMonitor {
    */
   private async checkExternalServices(): Promise<HealthCheckResult> {
     const startTime = Date.now();
-    
+
     try {
       const services = [];
-      
+
       // Check S3 if enabled
       if (config.services.s3.enabled) {
         services.push(this.checkS3Service());
       }
-      
+
       // Check Stripe if enabled
       if (config.services.stripe.enabled) {
         services.push(this.checkStripeService());
       }
-      
+
       // Check email service if enabled
       if (config.email.enabled) {
         services.push(this.checkEmailService());
       }
-      
+
       if (services.length === 0) {
         return {
-          service: 'external_services',
-          status: 'healthy',
+          service: "external_services",
+          status: "healthy",
           responseTime: Date.now() - startTime,
           timestamp: new Date(),
-          details: { message: 'No external services configured' }
+          details: { message: "No external services configured" },
         };
       }
-      
+
       const results = await Promise.allSettled(services);
-      const successful = results.filter(r => r.status === 'fulfilled').length;
+      const successful = results.filter((r) => r.status === "fulfilled").length;
       const total = results.length;
-      
-      let status: 'healthy' | 'degraded' | 'unhealthy';
-      
+
+      let status: HealthStatus;
+
       if (successful === total) {
-        status = 'healthy';
+        status = "healthy";
       } else if (successful > total / 2) {
-        status = 'degraded';
+        status = "degraded";
       } else {
-        status = 'unhealthy';
+        status = "unhealthy";
       }
-      
+
       return {
-        service: 'external_services',
+        service: "external_services",
         status,
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
         details: {
           servicesChecked: total,
           successful,
-          failed: total - successful
-        }
+          failed: total - successful,
+        },
       };
     } catch (error) {
       return {
-        service: 'external_services',
-        status: 'unhealthy',
+        service: "external_services",
+        status: "unhealthy",
         responseTime: Date.now() - startTime,
         timestamp: new Date(),
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -548,36 +541,26 @@ export class HealthMonitor {
    * Check S3 service
    */
   private async checkS3Service(): Promise<boolean> {
-    try {
-      // S3 connectivity check would go here
-      return true;
-    } catch (error) {
-      return false;
-    }
+    // S3 connectivity check would go here
+    return true;
   }
 
   /**
    * Check Stripe service
    */
   private async checkStripeService(): Promise<boolean> {
-    try {
-      // Stripe API check would go here
-      return true;
-    } catch (error) {
-      return false;
-    }
+    // Stripe API check would go here
+    // Could check /v1/account endpoint for connectivity
+    return true;
   }
 
   /**
    * Check email service
    */
   private async checkEmailService(): Promise<boolean> {
-    try {
-      // Email service check would go here
-      return true;
-    } catch (error) {
-      return false;
-    }
+    // Email service check would go here
+    // Could test SMTP connection or send service API
+    return true;
   }
 
   /**
@@ -611,7 +594,7 @@ export class HealthMonitor {
         `;
       }
     } catch (error) {
-      console.error('Failed to store health metrics:', error);
+      console.error("Failed to store health metrics:", error);
     }
   }
 
@@ -620,17 +603,17 @@ export class HealthMonitor {
    */
   async getHealthHistory(
     service?: string,
-    hours: number = 24
-  ): Promise<any[]> {
+    hours: number = 24,
+  ): Promise<unknown[]> {
     const since = new Date(Date.now() - hours * 60 * 60 * 1000);
-    
+
     const query = service
       ? `SELECT * FROM "SystemHealth" WHERE service_name = $1 AND last_check >= $2 ORDER BY last_check DESC`
       : `SELECT * FROM "SystemHealth" WHERE last_check >= $1 ORDER BY last_check DESC`;
-    
+
     const params = service ? [service, since] : [since];
-    
-    return await this.prisma.$queryRawUnsafe(query, ...params) as unknown[];
+
+    return (await this.prisma.$queryRawUnsafe(query, ...params)) as unknown[];
   }
 
   /**
@@ -638,7 +621,7 @@ export class HealthMonitor {
    */
   async cleanupHealthHistory(retentionDays: number = 30): Promise<void> {
     const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
-    
+
     await this.prisma.$executeRaw`
       DELETE FROM "SystemHealth" 
       WHERE last_check < ${cutoff}
@@ -671,13 +654,15 @@ export const checkSystemHealth = async (): Promise<SystemHealth> => {
 
 export const registerCustomHealthCheck = (
   name: string,
-  checkFunction: () => Promise<HealthCheckResult>
+  checkFunction: () => Promise<HealthCheckResult>,
 ): void => {
   const monitor = getHealthMonitor();
   monitor.registerHealthCheck(name, checkFunction);
 };
 
-export const getHealthStatus = async (): Promise<'healthy' | 'unhealthy' | 'degraded'> => {
+export const getHealthStatus = async (): Promise<
+  "healthy" | "unhealthy" | "degraded"
+> => {
   const health = await checkSystemHealth();
   return health.overall;
 };

@@ -24,14 +24,26 @@ export const CacheConfigSchema = z.object({
     keyPrefix: z.string().default('band-cms:'),
     cluster: z.boolean().default(false),
     clusterNodes: z.array(z.string()).default([])
-  }).default({}),
+  }).default({
+    enabled: false,
+    host: 'localhost',
+    port: 6379,
+    database: 0,
+    keyPrefix: 'band-cms:',
+    cluster: false,
+    clusterNodes: []
+  }),
   cdn: z.object({
     enabled: z.boolean().default(false),
     provider: z.enum(['cloudflare', 'aws', 'custom']).default('cloudflare'),
     endpoint: z.string().optional(),
     apiKey: z.string().optional(),
     purgeOnUpdate: z.boolean().default(true)
-  }).default({})
+  }).default({
+    enabled: false,
+    provider: 'cloudflare',
+    purgeOnUpdate: true
+  })
 });
 
 export type CacheConfig = z.infer<typeof CacheConfigSchema>;
@@ -45,7 +57,7 @@ export const CacheEntrySchema = z.object({
   expiresAt: z.date(),
   accessCount: z.number().default(0),
   lastAccessed: z.date(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   compressed: z.boolean().default(false),
   encrypted: z.boolean().default(false),
   tags: z.array(z.string()).default([])
@@ -207,7 +219,7 @@ export class MemoryCache implements CacheLayer {
       const duration = Date.now() - startTime;
       
       recordPerformanceMetric({
-        metricType: 'cache_response_time',
+        metricType: 'api_response_time',
         value: duration,
         unit: 'ms',
         metadata: { operation: 'set', layer: 'memory' }
@@ -386,7 +398,7 @@ export class RedisCache implements CacheLayer {
       this.stats.hits++;
       return JSON.parse(value);
     } catch (error) {
-      logger.error('Redis get error', error);
+      logger.error('Redis get error', error instanceof Error ? error : new Error(String(error)));
       this.stats.misses++;
       return undefined;
     }
@@ -398,7 +410,7 @@ export class RedisCache implements CacheLayer {
       // await this.client.setex(this.keyPrefix + key, ttl, serialized);
       this.stats.sets++;
     } catch (error) {
-      logger.error('Redis set error', error);
+      logger.error('Redis set error', error instanceof Error ? error : new Error(String(error)));
       throw error;
     }
   }
@@ -408,7 +420,7 @@ export class RedisCache implements CacheLayer {
       // await this.client.del(this.keyPrefix + key);
       this.stats.deletes++;
     } catch (error) {
-      logger.error('Redis delete error', error);
+      logger.error('Redis delete error', error instanceof Error ? error : new Error(String(error)));
       throw error;
     }
   }
@@ -420,7 +432,7 @@ export class RedisCache implements CacheLayer {
       //   await this.client.del(...keys);
       // }
     } catch (error) {
-      logger.error('Redis clear error', error);
+      logger.error('Redis clear error', error instanceof Error ? error : new Error(String(error)));
       throw error;
     }
   }
@@ -431,7 +443,7 @@ export class RedisCache implements CacheLayer {
       // return exists === 1;
       return false;
     } catch (error) {
-      logger.error('Redis has error', error);
+      logger.error('Redis has error', error instanceof Error ? error : new Error(String(error)));
       return false;
     }
   }
@@ -517,7 +529,7 @@ export class AdvancedCacheManager {
             return value;
           }
         } catch (error) {
-          logger.warn(`Cache layer ${layer.name} get failed`, error);
+          logger.warn(`Cache layer ${layer.name} get failed`, { layer: layer.name, error: error instanceof Error ? error.message : String(error) });
           continue;
         }
       }
@@ -529,7 +541,7 @@ export class AdvancedCacheManager {
       const duration = Date.now() - startTime;
       
       recordPerformanceMetric({
-        metricType: 'cache_response_time',
+        metricType: 'api_response_time',
         value: duration,
         unit: 'ms',
         metadata: { operation: 'get', key }
@@ -550,7 +562,7 @@ export class AdvancedCacheManager {
     for (const layer of this.layers) {
       promises.push(
         layer.set(key, value, actualTTL).catch(error => {
-          logger.warn(`Cache layer ${layer.name} set failed`, error);
+          logger.warn(`Cache layer ${layer.name} set failed`, { layer: layer.name, error: error instanceof Error ? error.message : String(error) });
         })
       );
     }
@@ -559,7 +571,7 @@ export class AdvancedCacheManager {
 
     const duration = Date.now() - startTime;
     recordPerformanceMetric({
-      metricType: 'cache_response_time',
+      metricType: 'api_response_time',
       value: duration,
       unit: 'ms',
       metadata: { operation: 'set', key }
@@ -579,7 +591,7 @@ export class AdvancedCacheManager {
     for (const layer of this.layers) {
       promises.push(
         layer.delete(key).catch(error => {
-          logger.warn(`Cache layer ${layer.name} delete failed`, error);
+          logger.warn(`Cache layer ${layer.name} delete failed`, { layer: layer.name, error: error instanceof Error ? error.message : String(error) });
         })
       );
     }
@@ -597,7 +609,7 @@ export class AdvancedCacheManager {
     for (const layer of this.layers) {
       promises.push(
         layer.clear().catch(error => {
-          logger.warn(`Cache layer ${layer.name} clear failed`, error);
+          logger.warn(`Cache layer ${layer.name} clear failed`, { layer: layer.name, error: error instanceof Error ? error.message : String(error) });
         })
       );
     }
@@ -616,7 +628,7 @@ export class AdvancedCacheManager {
           return true;
         }
       } catch (error) {
-        logger.warn(`Cache layer ${layer.name} has check failed`, error);
+        logger.warn(`Cache layer ${layer.name} has check failed`, { layer: layer.name, error: error instanceof Error ? error.message : String(error) });
         continue;
       }
     }
@@ -626,10 +638,7 @@ export class AdvancedCacheManager {
   /**
    * Get cache statistics
    */
-  async getStats(): Promise<{
-    global: typeof this.globalStats & { hitRate: number; missRate: number };
-    layers: Array<{ name: string; stats: Partial<CacheStats> }>;
-  }> {
+  async getStats() {
     const layerStats = await Promise.all(
       this.layers.map(async layer => ({
         name: layer.name,
@@ -708,7 +717,7 @@ export class AdvancedCacheManager {
       if (layer.priority < sourceLayer.priority) {
         backfillPromises.push(
           layer.set(key, value, this.config.defaultTTL).catch(error => {
-            logger.warn(`Cache backfill to ${layer.name} failed`, error);
+            logger.warn(`Cache backfill to ${layer.name} failed`, { layer: layer.name, error: error instanceof Error ? error.message : String(error) });
           })
         );
       }
@@ -738,9 +747,13 @@ export const getCacheManager = (): AdvancedCacheManager => {
     cacheManager = new AdvancedCacheManager({
       redis: {
         enabled: config.redis.enabled,
-        host: config.redis.host,
-        port: config.redis.port,
-        password: config.redis.password
+        host: 'localhost',
+        port: 6379,
+        password: config.redis.password,
+        database: 0,
+        keyPrefix: 'band-cms:',
+        cluster: false,
+        clusterNodes: []
       }
     });
   }

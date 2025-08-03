@@ -3,9 +3,9 @@
  * Production-ready API for individual media operations
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { db } from '@/lib/db/client';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { db } from "@/lib/db/client";
 
 // Validation schemas
 const updateMediaSchema = z.object({
@@ -16,25 +16,27 @@ const updateMediaSchema = z.object({
 });
 
 const paramsSchema = z.object({
-  id: z.string().min(1, 'Media ID is required'),
+  id: z.string().min(1, "Media ID is required"),
 });
 
 const querySchema = z.object({
-  tenantId: z.string().min(1, 'Tenant ID is required'),
+  tenantId: z.string().min(1, "Tenant ID is required"),
 });
 
 // Helper function to determine media type from MIME type
-function getMediaType(mimeType: string): 'image' | 'video' | 'audio' | 'document' {
-  if (mimeType.startsWith('image/')) return 'image';
-  if (mimeType.startsWith('video/')) return 'video';
-  if (mimeType.startsWith('audio/')) return 'audio';
-  return 'document';
+function getMediaType(
+  mimeType: string,
+): "image" | "video" | "audio" | "document" {
+  if (mimeType.startsWith("image/")) return "image";
+  if (mimeType.startsWith("video/")) return "video";
+  if (mimeType.startsWith("audio/")) return "audio";
+  return "document";
 }
 
 // GET /api/cms/media/[id] - Get single media item
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const resolvedParams = await params;
@@ -70,8 +72,8 @@ export async function GET(
 
     if (!media) {
       return NextResponse.json(
-        { success: false, error: 'Media not found' },
-        { status: 404 }
+        { success: false, error: "Media not found" },
+        { status: 404 },
       );
     }
 
@@ -93,18 +95,18 @@ export async function GET(
       data: mediaWithType,
     });
   } catch (error) {
-    console.error('Media GET error:', error);
-    
+    console.error("Media GET error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.issues },
-        { status: 400 }
+        { success: false, error: "Invalid parameters", details: error.issues },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+      { success: false, error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -112,7 +114,7 @@ export async function GET(
 // PUT /api/cms/media/[id] - Update media metadata
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const resolvedParams = await params;
@@ -132,8 +134,8 @@ export async function PUT(
 
     if (!existingMedia) {
       return NextResponse.json(
-        { success: false, error: 'Media not found' },
-        { status: 404 }
+        { success: false, error: "Media not found" },
+        { status: 404 },
       );
     }
 
@@ -179,18 +181,22 @@ export async function PUT(
       data: mediaWithType,
     });
   } catch (error) {
-    console.error('Media PUT error:', error);
-    
+    console.error("Media PUT error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.issues },
-        { status: 400 }
+        {
+          success: false,
+          error: "Invalid request data",
+          details: error.issues,
+        },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+      { success: false, error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -198,7 +204,7 @@ export async function PUT(
 // DELETE /api/cms/media/[id] - Delete media item
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const resolvedParams = await params;
@@ -216,20 +222,20 @@ export async function DELETE(
 
     if (!existingMedia) {
       return NextResponse.json(
-        { success: false, error: 'Media not found' },
-        { status: 404 }
+        { success: false, error: "Media not found" },
+        { status: 404 },
       );
     }
 
     // Check if media is being used (optional check)
     if (existingMedia.usageCount > 0) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Media is currently in use and cannot be deleted',
-          usageCount: existingMedia.usageCount 
+        {
+          success: false,
+          error: "Media is currently in use and cannot be deleted",
+          usageCount: existingMedia.usageCount,
         },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -245,21 +251,21 @@ export async function DELETE(
 
     return NextResponse.json({
       success: true,
-      message: 'Media deleted successfully',
+      message: "Media deleted successfully",
     });
   } catch (error) {
-    console.error('Media DELETE error:', error);
-    
+    console.error("Media DELETE error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.issues },
-        { status: 400 }
+        { success: false, error: "Invalid parameters", details: error.issues },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+      { success: false, error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -267,7 +273,7 @@ export async function DELETE(
 // PATCH /api/cms/media/[id] - Partial update for quick operations
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const resolvedParams = await params;
@@ -277,19 +283,19 @@ export async function PATCH(
     const body = await request.json();
 
     // Allow only specific quick updates
-    const allowedFields = ['alt', 'caption', 'folder'];
-    const updateData: unknown = {};
+    const allowedFields = ["alt", "caption", "folder"];
+    const updateData: Record<string, string> = {};
 
     for (const [key, value] of Object.entries(body)) {
-      if (allowedFields.includes(key)) {
+      if (allowedFields.includes(key) && typeof value === "string") {
         updateData[key] = value;
       }
     }
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
-        { success: false, error: 'No valid fields to update' },
-        { status: 400 }
+        { success: false, error: "No valid fields to update" },
+        { status: 400 },
       );
     }
 
@@ -303,8 +309,8 @@ export async function PATCH(
 
     if (!existingMedia) {
       return NextResponse.json(
-        { success: false, error: 'Media not found' },
-        { status: 404 }
+        { success: false, error: "Media not found" },
+        { status: 404 },
       );
     }
 
@@ -328,18 +334,18 @@ export async function PATCH(
       data: media,
     });
   } catch (error) {
-    console.error('Media PATCH error:', error);
-    
+    console.error("Media PATCH error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.issues },
-        { status: 400 }
+        { success: false, error: "Invalid parameters", details: error.issues },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+      { success: false, error: "Internal server error" },
+      { status: 500 },
     );
   }
 }

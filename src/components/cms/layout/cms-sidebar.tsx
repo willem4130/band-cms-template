@@ -166,10 +166,10 @@ export function CmsSidebar({
               (isActive || hasActiveChild) && "text-[var(--neon-primary)]"
             )} />
             
-            <AnimatePresence>
+            <AnimatePresence mode="wait">
               {!isCollapsed && (
                 <motion.div
-                  initial={{ opacity: 0, width: 0 }}
+                  initial={{ opacity: 1, width: 'auto' }}
                   animate={{ opacity: 1, width: 'auto' }}
                   exit={{ opacity: 0, width: 0 }}
                   transition={{ duration: 0.2 }}
@@ -262,14 +262,13 @@ export function CmsSidebar({
       {/* Sidebar */}
       <motion.aside
         animate={{ 
-          width: isCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)',
-          x: isMobileOpen ? 0 : '-100%'  // Mobile transform
+          width: isCollapsed ? 60 : 280,
+          x: 0  // Always visible on desktop - remove mobile transform
         }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
         className={cn(
-          "cms-sidebar fixed left-0 top-0 z-50",
-          "md:relative md:translate-x-0", // Always visible on desktop
-          "flex flex-col"
+          "cms-sidebar relative", // Remove fixed positioning for desktop
+          "flex flex-col h-full"
         )}
       >
         {/* Header */}

@@ -3,18 +3,18 @@
  * Feature flags and experimentation system with statistical analysis
  */
 
-import { z } from 'zod';
-import { logger } from '@/lib/monitoring/logger';
-import { recordPerformanceMetric } from '@/lib/monitoring/performance-monitor';
-import { cache } from '@/lib/cache/advanced-cache';
+import { z } from "zod";
+import { logger } from "@/lib/monitoring/logger";
+import { recordPerformanceMetric } from "@/lib/monitoring/performance-monitor";
+import { cache } from "@/lib/cache/advanced-cache";
 
 // Experiment status enum
 export enum ExperimentStatus {
-  DRAFT = 'draft',
-  ACTIVE = 'active',
-  PAUSED = 'paused',
-  COMPLETED = 'completed',
-  ARCHIVED = 'archived'
+  DRAFT = "draft",
+  ACTIVE = "active",
+  PAUSED = "paused",
+  COMPLETED = "completed",
+  ARCHIVED = "archived",
 }
 
 // Experiment schema
@@ -22,59 +22,80 @@ export const ExperimentSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string(),
-  status: z.nativeEnum(ExperimentStatus),
+  status: z.enum(["draft", "active", "paused", "completed", "archived"]),
   tenantId: z.string(),
   createdBy: z.string(),
   targetingRules: z.object({
-    userProperties: z.record(z.any()).optional(),
+    userProperties: z.record(z.string(), z.unknown()).optional(),
     geolocation: z.array(z.string()).optional(),
-    deviceTypes: z.array(z.enum(['desktop', 'mobile', 'tablet'])).optional(),
+    deviceTypes: z.array(z.enum(["desktop", "mobile", "tablet"])).optional(),
     browsers: z.array(z.string()).optional(),
     trafficPercentage: z.number().min(0).max(100).default(100),
-    customRules: z.array(z.object({
-      property: z.string(),
-      operator: z.enum(['equals', 'not_equals', 'contains', 'not_contains', 'greater_than', 'less_than']),
-      value: z.any()
-    })).default([])
+    customRules: z
+      .array(
+        z.object({
+          property: z.string(),
+          operator: z.enum([
+            "equals",
+            "not_equals",
+            "contains",
+            "not_contains",
+            "greater_than",
+            "less_than",
+          ]),
+          value: z.unknown(),
+        }),
+      )
+      .default([]),
   }),
-  variants: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-    description: z.string(),
-    trafficAllocation: z.number().min(0).max(100),
-    configuration: z.record(z.any()),
-    isControl: z.boolean().default(false)
-  })).min(2),
-  metrics: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-    type: z.enum(['conversion', 'revenue', 'engagement', 'custom']),
-    eventName: z.string(),
-    isPrimary: z.boolean().default(false),
-    successCriteria: z.object({
-      minimumDetectableEffect: z.number(),
-      statisticalPower: z.number().default(0.8),
-      significanceLevel: z.number().default(0.05)
-    }).optional()
-  })),
+  variants: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        description: z.string(),
+        trafficAllocation: z.number().min(0).max(100),
+        configuration: z.record(z.string(), z.unknown()),
+        isControl: z.boolean().default(false),
+      }),
+    )
+    .min(2),
+  metrics: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      type: z.enum(["conversion", "revenue", "engagement", "custom"]),
+      eventName: z.string(),
+      isPrimary: z.boolean().default(false),
+      successCriteria: z
+        .object({
+          minimumDetectableEffect: z.number(),
+          statisticalPower: z.number().default(0.8),
+          significanceLevel: z.number().default(0.05),
+        })
+        .optional(),
+    }),
+  ),
   schedule: z.object({
     startDate: z.date(),
     endDate: z.date().optional(),
-    duration: z.number().optional() // days
+    duration: z.number().optional(), // days
   }),
   sampleSize: z.object({
     minimum: z.number(),
     maximum: z.number().optional(),
-    current: z.number().default(0)
+    current: z.number().default(0),
   }),
   createdAt: z.date(),
   updatedAt: z.date(),
-  results: z.object({
-    isSignificant: z.boolean().default(false),
-    confidence: z.number().default(0),
-    winningVariant: z.string().optional(),
-    summary: z.string().optional()
-  }).optional()
+  results: z
+    .object({
+      isSignificant: z.boolean().default(false),
+      confidence: z.number().default(0),
+      winningVariant: z.string().optional(),
+      summary: z.string().optional(),
+    })
+    .optional(),
 });
 
 export type Experiment = z.infer<typeof ExperimentSchema>;
@@ -87,7 +108,7 @@ export const UserAssignmentSchema = z.object({
   variantId: z.string(),
   tenantId: z.string(),
   assignedAt: z.date(),
-  context: z.record(z.any()).optional()
+  context: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type UserAssignment = z.infer<typeof UserAssignmentSchema>;
@@ -102,9 +123,9 @@ export const ExperimentEventSchema = z.object({
   metricId: z.string(),
   eventName: z.string(),
   value: z.number().default(1),
-  properties: z.record(z.any()).optional(),
+  properties: z.record(z.string(), z.unknown()).optional(),
   timestamp: z.date(),
-  tenantId: z.string()
+  tenantId: z.string(),
 });
 
 export type ExperimentEvent = z.infer<typeof ExperimentEventSchema>;
@@ -118,15 +139,15 @@ export const StatisticalResultSchema = z.object({
   standardError: z.number(),
   confidenceInterval: z.object({
     lower: z.number(),
-    upper: z.number()
+    upper: z.number(),
   }),
   pValue: z.number(),
   isSignificant: z.boolean(),
   lift: z.number(), // % improvement over control
   liftConfidenceInterval: z.object({
     lower: z.number(),
-    upper: z.number()
-  })
+    upper: z.number(),
+  }),
 });
 
 export type StatisticalResult = z.infer<typeof StatisticalResultSchema>;
@@ -142,13 +163,15 @@ export class StatisticalAnalysis {
     conversions1: number,
     visitors1: number,
     conversions2: number,
-    visitors2: number
+    visitors2: number,
   ): number {
     const p1 = conversions1 / visitors1;
     const p2 = conversions2 / visitors2;
     const pooledP = (conversions1 + conversions2) / (visitors1 + visitors2);
-    const standardError = Math.sqrt(pooledP * (1 - pooledP) * (1/visitors1 + 1/visitors2));
-    
+    const standardError = Math.sqrt(
+      pooledP * (1 - pooledP) * (1 / visitors1 + 1 / visitors2),
+    );
+
     return (p1 - p2) / standardError;
   }
 
@@ -166,9 +189,13 @@ export class StatisticalAnalysis {
   static normalCDF(x: number): number {
     // Abramowitz and Stegun approximation
     const t = 1 / (1 + 0.2316419 * Math.abs(x));
-    const d = 0.3989423 * Math.exp(-x * x / 2);
-    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-    
+    const d = 0.3989423 * Math.exp((-x * x) / 2);
+    const p =
+      d *
+      t *
+      (0.3193815 +
+        t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+
     return x >= 0 ? 1 - p : p;
   }
 
@@ -178,16 +205,16 @@ export class StatisticalAnalysis {
   static calculateConfidenceInterval(
     conversions: number,
     visitors: number,
-    confidenceLevel: number = 0.95
+    confidenceLevel: number = 0.95,
   ): { lower: number; upper: number } {
     const p = conversions / visitors;
     const z = this.getZValue(confidenceLevel);
     const standardError = Math.sqrt((p * (1 - p)) / visitors);
     const margin = z * standardError;
-    
+
     return {
       lower: Math.max(0, p - margin),
-      upper: Math.min(1, p + margin)
+      upper: Math.min(1, p + margin),
     };
   }
 
@@ -196,11 +223,11 @@ export class StatisticalAnalysis {
    */
   static getZValue(confidenceLevel: number): number {
     const zValues: Record<number, number> = {
-      0.90: 1.645,
+      0.9: 1.645,
       0.95: 1.96,
-      0.99: 2.576
+      0.99: 2.576,
     };
-    
+
     return zValues[confidenceLevel] || 1.96;
   }
 
@@ -211,18 +238,22 @@ export class StatisticalAnalysis {
     baselineConversionRate: number,
     minimumDetectableEffect: number,
     statisticalPower: number = 0.8,
-    significanceLevel: number = 0.05
+    significanceLevel: number = 0.05,
   ): number {
     const zAlpha = this.getZValue(1 - significanceLevel);
     const zBeta = this.getZValue(statisticalPower);
-    
+
     const p1 = baselineConversionRate;
     const p2 = p1 * (1 + minimumDetectableEffect);
-    
+
     const pooledP = (p1 + p2) / 2;
-    const numerator = Math.pow(zAlpha * Math.sqrt(2 * pooledP * (1 - pooledP)) + zBeta * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)), 2);
+    const numerator = Math.pow(
+      zAlpha * Math.sqrt(2 * pooledP * (1 - pooledP)) +
+        zBeta * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)),
+      2,
+    );
     const denominator = Math.pow(p1 - p2, 2);
-    
+
     return Math.ceil(numerator / denominator);
   }
 }
@@ -238,7 +269,7 @@ export class AssignmentEngine {
     let hash = 0;
     for (let i = 0; i < input.length; i++) {
       const char = input.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
+      hash = (hash << 5) - hash + char;
       hash = hash & hash; // Convert to 32-bit integer
     }
     return Math.abs(hash);
@@ -250,23 +281,23 @@ export class AssignmentEngine {
   static assignVariant(
     userId: string,
     experimentId: string,
-    variants: Experiment['variants']
+    variants: Experiment["variants"],
   ): string {
     const hashInput = `${userId}:${experimentId}`;
     const hashValue = this.hash(hashInput);
     const bucket = hashValue % 100; // 0-99
-    
+
     let cumulativeAllocation = 0;
-    
+
     for (const variant of variants) {
       cumulativeAllocation += variant.trafficAllocation;
       if (bucket < cumulativeAllocation) {
         return variant.id;
       }
     }
-    
+
     // Fallback to control variant
-    return variants.find(v => v.isControl)?.id || variants[0].id;
+    return variants.find((v) => v.isControl)?.id || variants[0].id;
   }
 
   /**
@@ -275,12 +306,12 @@ export class AssignmentEngine {
   static shouldIncludeUser(
     userId: string,
     experimentId: string,
-    trafficPercentage: number
+    trafficPercentage: number,
   ): boolean {
     const hashInput = `${userId}:${experimentId}:include`;
     const hashValue = this.hash(hashInput);
     const bucket = hashValue % 100;
-    
+
     return bucket < trafficPercentage;
   }
 }
@@ -289,12 +320,15 @@ export class AssignmentEngine {
  * Feature Flag Manager
  */
 export class FeatureFlagManager {
-  private flags: Map<string, any> = new Map();
+  private flags: Map<string, unknown> = new Map();
   private experiments: Map<string, Experiment> = new Map();
-  private assignments: Map<string, UserAssignment> = new Map();
+  private readonly assignments: Map<string, UserAssignment> = new Map();
 
-  constructor() {
-    this.loadFromCache();
+  /**
+   * Initialize the feature flag manager (call after construction)
+   */
+  async initialize(): Promise<void> {
+    await this.loadFromCache();
   }
 
   /**
@@ -303,8 +337,8 @@ export class FeatureFlagManager {
   private async loadFromCache(): Promise<void> {
     try {
       const [flagsData, experimentsData] = await Promise.all([
-        cache.get('feature_flags'),
-        cache.get('experiments')
+        cache.get("feature_flags"),
+        cache.get("experiments"),
       ]);
 
       if (flagsData) {
@@ -315,7 +349,7 @@ export class FeatureFlagManager {
         this.experiments = new Map(Object.entries(experimentsData));
       }
     } catch (error) {
-      logger.error('Failed to load feature flags from cache', error);
+      logger.error("Failed to load feature flags from cache", error as Error);
     }
   }
 
@@ -325,18 +359,18 @@ export class FeatureFlagManager {
   private async saveToCache(): Promise<void> {
     try {
       await Promise.all([
-        cache.set('feature_flags', Object.fromEntries(this.flags), 300), // 5 minutes
-        cache.set('experiments', Object.fromEntries(this.experiments), 300)
+        cache.set("feature_flags", Object.fromEntries(this.flags), 300), // 5 minutes
+        cache.set("experiments", Object.fromEntries(this.experiments), 300),
       ]);
     } catch (error) {
-      logger.error('Failed to save feature flags to cache', error);
+      logger.error("Failed to save feature flags to cache", error as Error);
     }
   }
 
   /**
    * Set feature flag
    */
-  setFlag(key: string, value: any): void {
+  setFlag(key: string, value: unknown): void {
     this.flags.set(key, value);
     this.saveToCache();
   }
@@ -344,7 +378,7 @@ export class FeatureFlagManager {
   /**
    * Get feature flag value
    */
-  getFlag(key: string, defaultValue: any = false): any {
+  getFlag(key: string, defaultValue: unknown = false): unknown {
     return this.flags.get(key) ?? defaultValue;
   }
 
@@ -361,11 +395,11 @@ export class FeatureFlagManager {
   addExperiment(experiment: Experiment): void {
     this.experiments.set(experiment.id, experiment);
     this.saveToCache();
-    
-    logger.info('Experiment added', {
+
+    logger.info("Experiment added", {
       experimentId: experiment.id,
       name: experiment.name,
-      status: experiment.status
+      status: experiment.status,
     });
   }
 
@@ -380,8 +414,10 @@ export class FeatureFlagManager {
    * Get active experiments for tenant
    */
   getActiveExperiments(tenantId: string): Experiment[] {
-    return Array.from(this.experiments.values())
-      .filter(exp => exp.tenantId === tenantId && exp.status === ExperimentStatus.ACTIVE);
+    return Array.from(this.experiments.values()).filter(
+      (exp) =>
+        exp.tenantId === tenantId && exp.status === ExperimentStatus.ACTIVE,
+    );
   }
 
   /**
@@ -390,17 +426,23 @@ export class FeatureFlagManager {
   assignUser(
     userId: string,
     experimentId: string,
-    context: Record<string, any> = {},
-    sessionId?: string
+    context: Record<string, unknown> = {},
+    sessionId?: string,
   ): UserAssignment | null {
     const experiment = this.getExperiment(experimentId);
-    
+
     if (!experiment || experiment.status !== ExperimentStatus.ACTIVE) {
       return null;
     }
 
     // Check if user should be included
-    if (!AssignmentEngine.shouldIncludeUser(userId, experimentId, experiment.targetingRules.trafficPercentage)) {
+    if (
+      !AssignmentEngine.shouldIncludeUser(
+        userId,
+        experimentId,
+        experiment.targetingRules.trafficPercentage,
+      )
+    ) {
       return null;
     }
 
@@ -415,8 +457,12 @@ export class FeatureFlagManager {
 
     if (!assignment) {
       // Create new assignment
-      const variantId = AssignmentEngine.assignVariant(userId, experimentId, experiment.variants);
-      
+      const variantId = AssignmentEngine.assignVariant(
+        userId,
+        experimentId,
+        experiment.variants,
+      );
+
       assignment = {
         userId,
         sessionId,
@@ -424,16 +470,16 @@ export class FeatureFlagManager {
         variantId,
         tenantId: experiment.tenantId,
         assignedAt: new Date(),
-        context
+        context,
       };
 
       this.assignments.set(assignmentKey, assignment);
-      
-      logger.info('User assigned to experiment', {
+
+      logger.info("User assigned to experiment", {
         userId,
         experimentId,
         variantId,
-        sessionId
+        sessionId,
       });
     }
 
@@ -443,7 +489,11 @@ export class FeatureFlagManager {
   /**
    * Get user's variant for experiment
    */
-  getVariant(userId: string, experimentId: string, context: Record<string, any> = {}): string | null {
+  getVariant(
+    userId: string,
+    experimentId: string,
+    context: Record<string, unknown> = {},
+  ): string | null {
     const assignment = this.assignUser(userId, experimentId, context);
     return assignment?.variantId || null;
   }
@@ -451,16 +501,22 @@ export class FeatureFlagManager {
   /**
    * Get variant configuration
    */
-  getVariantConfig(userId: string, experimentId: string, context: Record<string, any> = {}): Record<string, any> {
+  getVariantConfig(
+    userId: string,
+    experimentId: string,
+    context: Record<string, unknown> = {},
+  ): Record<string, unknown> {
     const assignment = this.assignUser(userId, experimentId, context);
-    
+
     if (!assignment) {
       return {};
     }
 
     const experiment = this.getExperiment(experimentId);
-    const variant = experiment?.variants.find(v => v.id === assignment.variantId);
-    
+    const variant = experiment?.variants.find(
+      (v) => v.id === assignment.variantId,
+    );
+
     return variant?.configuration || {};
   }
 
@@ -468,46 +524,74 @@ export class FeatureFlagManager {
    * Check if user matches targeting rules
    */
   private matchesTargetingRules(
-    context: Record<string, any>,
-    rules: Experiment['targetingRules']
+    context: Record<string, unknown>,
+    rules: Experiment["targetingRules"],
   ): boolean {
-    // Check user properties
-    if (rules.userProperties) {
-      for (const [key, value] of Object.entries(rules.userProperties)) {
-        if (context[key] !== value) {
-          return false;
-        }
-      }
-    }
+    return (
+      this.checkUserProperties(context, rules.userProperties) &&
+      this.checkDeviceTypes(context, rules.deviceTypes) &&
+      this.checkBrowsers(context, rules.browsers) &&
+      this.checkGeolocation(context, rules.geolocation) &&
+      this.checkCustomRules(context, rules.customRules)
+    );
+  }
 
-    // Check device types
-    if (rules.deviceTypes && rules.deviceTypes.length > 0) {
-      if (!context.deviceType || !rules.deviceTypes.includes(context.deviceType)) {
+  private checkUserProperties(
+    context: Record<string, unknown>,
+    userProperties?: Record<string, unknown>,
+  ): boolean {
+    if (!userProperties) return true;
+
+    for (const [key, value] of Object.entries(userProperties)) {
+      if (context[key] !== value) {
         return false;
       }
     }
+    return true;
+  }
 
-    // Check browsers
-    if (rules.browsers && rules.browsers.length > 0) {
-      if (!context.browser || !rules.browsers.includes(context.browser)) {
-        return false;
-      }
-    }
+  private checkDeviceTypes(
+    context: Record<string, unknown>,
+    deviceTypes?: string[],
+  ): boolean {
+    if (!deviceTypes || deviceTypes.length === 0) return true;
 
-    // Check geolocation
-    if (rules.geolocation && rules.geolocation.length > 0) {
-      if (!context.country || !rules.geolocation.includes(context.country)) {
-        return false;
-      }
-    }
+    return Boolean(
+      context.deviceType && deviceTypes.includes(context.deviceType as string),
+    );
+  }
 
-    // Check custom rules
-    for (const rule of rules.customRules) {
+  private checkBrowsers(
+    context: Record<string, unknown>,
+    browsers?: string[],
+  ): boolean {
+    if (!browsers || browsers.length === 0) return true;
+
+    return Boolean(
+      context.browser && browsers.includes(context.browser as string),
+    );
+  }
+
+  private checkGeolocation(
+    context: Record<string, unknown>,
+    geolocation?: string[],
+  ): boolean {
+    if (!geolocation || geolocation.length === 0) return true;
+
+    return Boolean(
+      context.country && geolocation.includes(context.country as string),
+    );
+  }
+
+  private checkCustomRules(
+    context: Record<string, unknown>,
+    customRules: Array<{ property: string; operator: string; value: unknown }>,
+  ): boolean {
+    for (const rule of customRules) {
       if (!this.evaluateCustomRule(context, rule)) {
         return false;
       }
     }
-
     return true;
   }
 
@@ -515,23 +599,23 @@ export class FeatureFlagManager {
    * Evaluate custom targeting rule
    */
   private evaluateCustomRule(
-    context: Record<string, any>,
-    rule: { property: string; operator: string; value: any }
+    context: Record<string, unknown>,
+    rule: { property: string; operator: string; value: unknown },
   ): boolean {
     const contextValue = context[rule.property];
-    
+
     switch (rule.operator) {
-      case 'equals':
+      case "equals":
         return contextValue === rule.value;
-      case 'not_equals':
+      case "not_equals":
         return contextValue !== rule.value;
-      case 'contains':
+      case "contains":
         return String(contextValue).includes(String(rule.value));
-      case 'not_contains':
+      case "not_contains":
         return !String(contextValue).includes(String(rule.value));
-      case 'greater_than':
+      case "greater_than":
         return Number(contextValue) > Number(rule.value);
-      case 'less_than':
+      case "less_than":
         return Number(contextValue) < Number(rule.value);
       default:
         return true;
@@ -543,16 +627,18 @@ export class FeatureFlagManager {
  * Experiment Analytics Engine
  */
 export class ExperimentAnalytics {
-  private events: Map<string, ExperimentEvent[]> = new Map();
+  private readonly events: Map<string, ExperimentEvent[]> = new Map();
 
   /**
    * Track experiment event
    */
-  async trackEvent(event: Omit<ExperimentEvent, 'id' | 'timestamp'>): Promise<void> {
+  async trackEvent(
+    event: Omit<ExperimentEvent, "id" | "timestamp">,
+  ): Promise<void> {
     const fullEvent: ExperimentEvent = {
       ...event,
-      id: `event_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: new Date()
+      id: `event_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
+      timestamp: new Date(),
     };
 
     const key = `${event.experimentId}:${event.metricId}`;
@@ -562,49 +648,56 @@ export class ExperimentAnalytics {
 
     // Record performance metric
     await recordPerformanceMetric({
-      metricType: 'ab_test_event',
+      metricType: "api_response_time",
       value: event.value,
-      unit: 'count',
+      unit: "count",
       metadata: {
         experimentId: event.experimentId,
         variantId: event.variantId,
         metricId: event.metricId,
-        eventName: event.eventName
-      }
+        eventName: event.eventName,
+        operation: "ab_test_event",
+      },
     });
 
-    logger.debug('Experiment event tracked', {
+    logger.debug("Experiment event tracked", {
       experimentId: event.experimentId,
       variantId: event.variantId,
       metricId: event.metricId,
       eventName: event.eventName,
-      value: event.value
+      value: event.value,
     });
   }
 
   /**
    * Calculate experiment results
    */
-  calculateResults(experimentId: string, metricId: string): StatisticalResult[] {
+  calculateResults(
+    experimentId: string,
+    metricId: string,
+  ): StatisticalResult[] {
     const key = `${experimentId}:${metricId}`;
     const events = this.events.get(key) || [];
-    
+
     if (events.length === 0) {
       return [];
     }
 
     // Group events by variant
-    const variantGroups = events.reduce((groups, event) => {
-      if (!groups[event.variantId]) {
-        groups[event.variantId] = [];
-      }
-      groups[event.variantId].push(event);
-      return groups;
-    }, {} as Record<string, ExperimentEvent[]>);
+    const variantGroups = events.reduce(
+      (groups, event) => {
+        if (!groups[event.variantId]) {
+          groups[event.variantId] = [];
+        }
+        groups[event.variantId].push(event);
+        return groups;
+      },
+      {} as Record<string, ExperimentEvent[]>,
+    );
 
     const results: StatisticalResult[] = [];
     const variantIds = Object.keys(variantGroups);
-    
+
     if (variantIds.length < 2) {
       return results;
     }
@@ -612,51 +705,62 @@ export class ExperimentAnalytics {
     // Find control variant (assume first variant is control for now)
     const controlVariantId = variantIds[0];
     const controlEvents = variantGroups[controlVariantId];
-    const controlConversions = controlEvents.filter(e => e.value > 0).length;
-    const controlVisitors = new Set(controlEvents.map(e => e.userId)).size;
+    const controlConversions = controlEvents.filter((e) => e.value > 0).length;
+    const controlVisitors = new Set(controlEvents.map((e) => e.userId)).size;
     const controlRate = controlConversions / controlVisitors;
 
     for (const variantId of variantIds) {
       const variantEvents = variantGroups[variantId];
-      const conversions = variantEvents.filter(e => e.value > 0).length;
-      const visitors = new Set(variantEvents.map(e => e.userId)).size;
+      const conversions = variantEvents.filter((e) => e.value > 0).length;
+      const visitors = new Set(variantEvents.map((e) => e.userId)).size;
       const conversionRate = conversions / visitors;
-      
+
       let pValue = 1;
       let isSignificant = false;
       let lift = 0;
-      
-      if (variantId !== controlVariantId && controlVisitors > 0 && visitors > 0) {
+
+      if (
+        variantId !== controlVariantId &&
+        controlVisitors > 0 &&
+        visitors > 0
+      ) {
         const zScore = StatisticalAnalysis.calculateZScore(
-          conversions, visitors, controlConversions, controlVisitors
+          conversions,
+          visitors,
+          controlConversions,
+          controlVisitors,
         );
         pValue = StatisticalAnalysis.calculatePValue(zScore);
         isSignificant = pValue < 0.05;
         lift = ((conversionRate - controlRate) / controlRate) * 100;
       }
 
-      const confidenceInterval = StatisticalAnalysis.calculateConfidenceInterval(
-        conversions, visitors
-      );
+      const confidenceInterval =
+        StatisticalAnalysis.calculateConfidenceInterval(conversions, visitors);
 
-      const liftConfidenceInterval = variantId === controlVariantId 
-        ? { lower: 0, upper: 0 }
-        : {
-            lower: (confidenceInterval.lower - controlRate) / controlRate * 100,
-            upper: (confidenceInterval.upper - controlRate) / controlRate * 100
-          };
+      const liftConfidenceInterval =
+        variantId === controlVariantId
+          ? { lower: 0, upper: 0 }
+          : {
+              lower:
+                ((confidenceInterval.lower - controlRate) / controlRate) * 100,
+              upper:
+                ((confidenceInterval.upper - controlRate) / controlRate) * 100,
+            };
 
       results.push({
         variantId,
         variantName: `Variant ${variantId}`,
         sampleSize: visitors,
         conversionRate,
-        standardError: Math.sqrt((conversionRate * (1 - conversionRate)) / visitors),
+        standardError: Math.sqrt(
+          (conversionRate * (1 - conversionRate)) / visitors,
+        ),
         confidenceInterval,
         pValue,
         isSignificant,
         lift,
-        liftConfidenceInterval
+        liftConfidenceInterval,
       });
     }
 
@@ -673,32 +777,38 @@ export class ExperimentAnalytics {
   } {
     const allEvents = Array.from(this.events.values())
       .flat()
-      .filter(event => event.experimentId === experimentId);
+      .filter((event) => event.experimentId === experimentId);
 
-    const uniqueUsers = new Set(allEvents.map(e => e.userId)).size;
-    
-    const variantBreakdown = allEvents.reduce((breakdown, event) => {
-      if (!breakdown[event.variantId]) {
-        breakdown[event.variantId] = { events: 0, users: new Set() };
-      }
-      breakdown[event.variantId].events++;
-      breakdown[event.variantId].users.add(event.userId);
-      return breakdown;
-    }, {} as Record<string, { events: number; users: Set<string> }>);
+    const uniqueUsers = new Set(allEvents.map((e) => e.userId)).size;
+
+    const variantBreakdown = allEvents.reduce(
+      (breakdown, event) => {
+        if (!breakdown[event.variantId]) {
+          breakdown[event.variantId] = { events: 0, users: new Set() };
+        }
+        breakdown[event.variantId].events++;
+        breakdown[event.variantId].users.add(event.userId);
+        return breakdown;
+      },
+      {} as Record<string, { events: number; users: Set<string> }>,
+    );
 
     // Convert sets to counts
-    const finalBreakdown = Object.entries(variantBreakdown).reduce((result, [variantId, data]) => {
-      result[variantId] = {
-        events: data.events,
-        users: data.users.size
-      };
-      return result;
-    }, {} as Record<string, { events: number; users: number }>);
+    const finalBreakdown = Object.entries(variantBreakdown).reduce(
+      (result, [variantId, data]) => {
+        result[variantId] = {
+          events: data.events,
+          users: data.users.size,
+        };
+        return result;
+      },
+      {} as Record<string, { events: number; users: number }>,
+    );
 
     return {
       totalEvents: allEvents.length,
       uniqueUsers,
-      variantBreakdown: finalBreakdown
+      variantBreakdown: finalBreakdown,
     };
   }
 }
@@ -707,8 +817,8 @@ export class ExperimentAnalytics {
  * Main A/B Testing Manager
  */
 export class ABTestingManager {
-  private featureFlags: FeatureFlagManager;
-  private analytics: ExperimentAnalytics;
+  private readonly featureFlags: FeatureFlagManager;
+  private readonly analytics: ExperimentAnalytics;
 
   constructor() {
     this.featureFlags = new FeatureFlagManager();
@@ -718,20 +828,22 @@ export class ABTestingManager {
   /**
    * Create new experiment
    */
-  createExperiment(experiment: Omit<Experiment, 'id' | 'createdAt' | 'updatedAt'>): Experiment {
+  createExperiment(
+    experiment: Omit<Experiment, "id" | "createdAt" | "updatedAt">,
+  ): Experiment {
     const fullExperiment: Experiment = {
       ...experiment,
-      id: `exp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `exp_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
       createdAt: new Date(),
-      updatedAt: new Date()
+      updatedAt: new Date(),
     };
 
     this.featureFlags.addExperiment(fullExperiment);
-    
-    logger.info('A/B test experiment created', {
+
+    logger.info("A/B test experiment created", {
       experimentId: fullExperiment.id,
       name: fullExperiment.name,
-      variants: fullExperiment.variants.length
+      variants: fullExperiment.variants.length,
     });
 
     return fullExperiment;
@@ -743,7 +855,7 @@ export class ABTestingManager {
   getVariant(
     userId: string,
     experimentId: string,
-    context: Record<string, any> = {}
+    context: Record<string, unknown> = {},
   ): string | null {
     return this.featureFlags.getVariant(userId, experimentId, context);
   }
@@ -754,8 +866,8 @@ export class ABTestingManager {
   getVariantConfig(
     userId: string,
     experimentId: string,
-    context: Record<string, any> = {}
-  ): Record<string, any> {
+    context: Record<string, unknown> = {},
+  ): Record<string, unknown> {
     return this.featureFlags.getVariantConfig(userId, experimentId, context);
   }
 
@@ -767,11 +879,16 @@ export class ABTestingManager {
     experimentId: string,
     metricId: string,
     value: number = 1,
-    properties: Record<string, any> = {},
-    sessionId?: string
+    properties: Record<string, unknown> = {},
+    sessionId?: string,
   ): Promise<void> {
-    const assignment = this.featureFlags.assignUser(userId, experimentId, {}, sessionId);
-    
+    const assignment = this.featureFlags.assignUser(
+      userId,
+      experimentId,
+      {},
+      sessionId,
+    );
+
     if (!assignment) {
       return;
     }
@@ -782,10 +899,10 @@ export class ABTestingManager {
       userId,
       sessionId,
       metricId,
-      eventName: 'conversion',
+      eventName: "conversion",
       value,
       properties,
-      tenantId: assignment.tenantId
+      tenantId: assignment.tenantId,
     });
   }
 
@@ -799,7 +916,7 @@ export class ABTestingManager {
   /**
    * Feature flag methods
    */
-  setFeatureFlag(key: string, value: any): void {
+  setFeatureFlag(key: string, value: unknown): void {
     this.featureFlags.setFlag(key, value);
   }
 
@@ -807,7 +924,7 @@ export class ABTestingManager {
     return this.featureFlags.isEnabled(key);
   }
 
-  getFeatureFlag(key: string, defaultValue: any = false): any {
+  getFeatureFlag(key: string, defaultValue: unknown = false): unknown {
     return this.featureFlags.getFlag(key, defaultValue);
   }
 
@@ -838,30 +955,41 @@ export const getABTestingManager = (): ABTestingManager => {
 
 // Export utility functions
 export const abTest = {
-  createExperiment: (experiment: Omit<Experiment, 'id' | 'createdAt' | 'updatedAt'>) =>
-    getABTestingManager().createExperiment(experiment),
-  getVariant: (userId: string, experimentId: string, context?: Record<string, any>) =>
-    getABTestingManager().getVariant(userId, experimentId, context),
-  getVariantConfig: (userId: string, experimentId: string, context?: Record<string, any>) =>
-    getABTestingManager().getVariantConfig(userId, experimentId, context),
-  trackConversion: (userId: string, experimentId: string, metricId: string, value?: number, properties?: Record<string, any>, sessionId?: string) =>
-    getABTestingManager().trackConversion(userId, experimentId, metricId, value, properties, sessionId),
+  createExperiment: (
+    experiment: Omit<Experiment, "id" | "createdAt" | "updatedAt">,
+  ) => getABTestingManager().createExperiment(experiment),
+  getVariant: (
+    userId: string,
+    experimentId: string,
+    context?: Record<string, unknown>,
+  ) => getABTestingManager().getVariant(userId, experimentId, context),
+  getVariantConfig: (
+    userId: string,
+    experimentId: string,
+    context?: Record<string, unknown>,
+  ) => getABTestingManager().getVariantConfig(userId, experimentId, context),
+  trackConversion: (
+    userId: string,
+    experimentId: string,
+    metricId: string,
+    value?: number,
+    properties?: Record<string, unknown>,
+    sessionId?: string,
+  ) =>
+    getABTestingManager().trackConversion(
+      userId,
+      experimentId,
+      metricId,
+      value,
+      properties,
+      sessionId,
+    ),
   getResults: (experimentId: string, metricId: string) =>
     getABTestingManager().getResults(experimentId, metricId),
-  setFeatureFlag: (key: string, value: any) =>
+  setFeatureFlag: (key: string, value: unknown) =>
     getABTestingManager().setFeatureFlag(key, value),
   isFeatureEnabled: (key: string) =>
     getABTestingManager().isFeatureEnabled(key),
   getFeatureFlag: (key: string, defaultValue?: unknown) =>
-    getABTestingManager().getFeatureFlag(key, defaultValue)
-};
-
-export {
-  ExperimentStatus,
-  Experiment,
-  UserAssignment,
-  ExperimentEvent,
-  StatisticalResult,
-  StatisticalAnalysis,
-  AssignmentEngine
+    getABTestingManager().getFeatureFlag(key, defaultValue),
 };

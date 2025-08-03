@@ -3,59 +3,63 @@
  * Handles CRUD operations for website sections with tenant isolation
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { withAuth, requireEditor } from '@/lib/auth/jwt-middleware';
-import { withTenant, requireContentAccess } from '@/lib/auth/tenant-middleware';
-import { db } from '@/lib/db/client';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { withAuth, requireEditor } from "@/lib/auth/jwt-middleware";
+import { withTenant, requireContentAccess } from "@/lib/auth/tenant-middleware";
+import { db } from "@/lib/db/client";
 
 // Section configuration schema
 const SectionConfigSchema = z.object({
   id: z.string().optional(),
   type: z.enum([
-    'hero', 
-    'about', 
-    'music', 
-    'gallery', 
-    'video', 
-    'tours', 
-    'news', 
-    'contact', 
-    'store', 
-    'press'
+    "hero",
+    "about",
+    "music",
+    "gallery",
+    "video",
+    "tours",
+    "news",
+    "contact",
+    "store",
+    "press",
   ]),
   title: z.string().min(1),
   content: z.any().optional(), // JSON content
   isEnabled: z.boolean().default(true),
   sortOrder: z.number().int().min(0),
-  settings: z.record(z.any()).optional(), // Section-specific settings
+  settings: z.record(z.string(), z.any()).optional(), // Section-specific settings
   theme: z.string().optional(), // Theme-specific overrides
 });
 
 const SectionUpdateSchema = SectionConfigSchema.partial().extend({
-  id: z.string()
+  id: z.string(),
 });
 
 const SectionBulkUpdateSchema = z.object({
-  sections: z.array(z.object({
-    id: z.string(),
-    sortOrder: z.number().int().min(0).optional(),
-    isEnabled: z.boolean().optional()
-  }))
+  sections: z.array(
+    z.object({
+      id: z.string(),
+      sortOrder: z.number().int().min(0).optional(),
+      isEnabled: z.boolean().optional(),
+    }),
+  ),
 });
 
 // GET - Fetch all sections for a tenant
 export const GET = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
-    const tenantSlug = searchParams.get('tenantSlug');
-    const enabledOnly = searchParams.get('enabledOnly') === 'true';
-    const includeContent = searchParams.get('includeContent') === 'true';
+    const tenantSlug = searchParams.get("tenantSlug");
+    const enabledOnly = searchParams.get("enabledOnly") === "true";
+    const includeContent = searchParams.get("includeContent") === "true";
 
     if (!tenantSlug) {
       return NextResponse.json(
-        { error: 'tenantSlug query parameter is required' },
-        { status: 400 }
+        { error: "tenantSlug query parameter is required" },
+        { status: 400 },
       );
     }
 
@@ -82,15 +86,15 @@ export const GET = withAuth(async (request) => {
           createdAt: true,
           updatedAt: true,
           metaTitle: true,
-          metaDescription: true
+          metaDescription: true,
         },
-        orderBy: { createdAt: 'asc' }
+        orderBy: { createdAt: "asc" },
       });
 
       // Transform to section format
       const formattedSections = sections.map((page, index) => ({
         id: page.id,
-        type: page.slug as any, // Map slug to section type
+        type: page.slug, // Map slug to section type
         title: page.title,
         content: includeContent ? page.content : undefined,
         components: includeContent ? page.components : undefined,
@@ -99,11 +103,11 @@ export const GET = withAuth(async (request) => {
         settings: {
           layout: page.layout,
           metaTitle: page.metaTitle,
-          metaDescription: page.metaDescription
+          metaDescription: page.metaDescription,
         },
         publishedAt: page.publishedAt,
         createdAt: page.createdAt,
-        updatedAt: page.updatedAt
+        updatedAt: page.updatedAt,
       }));
 
       return NextResponse.json({
@@ -112,19 +116,20 @@ export const GET = withAuth(async (request) => {
         count: formattedSections.length,
         tenant: {
           slug: tenant.tenantSlug,
-          subscription: tenant.subscription
-        }
+          subscription: tenant.subscription,
+        },
       });
-
     })(request, request.user, tenantSlug);
 
     return tenantResult;
-
   } catch (error) {
-    console.error('Get sections error:', error);
+    console.error("Get sections error:", error);
     return NextResponse.json(
-      { error: 'Failed to fetch sections', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: "Failed to fetch sections",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 },
     );
   }
 });
@@ -133,12 +138,12 @@ export const GET = withAuth(async (request) => {
 export const POST = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
-    const tenantSlug = searchParams.get('tenantSlug');
-    
+    const tenantSlug = searchParams.get("tenantSlug");
+
     if (!tenantSlug) {
       return NextResponse.json(
-        { error: 'tenantSlug query parameter is required' },
-        { status: 400 }
+        { error: "tenantSlug query parameter is required" },
+        { status: 400 },
       );
     }
 
@@ -152,14 +157,14 @@ export const POST = withAuth(async (request) => {
       const existingSection = await db.page.findFirst({
         where: {
           tenantId: tenant.tenantId,
-          slug: validatedData.type
-        }
+          slug: validatedData.type,
+        },
       });
 
       if (existingSection) {
         return NextResponse.json(
           { error: `Section type '${validatedData.type}' already exists` },
-          { status: 409 }
+          { status: 409 },
         );
       }
 
@@ -169,20 +174,22 @@ export const POST = withAuth(async (request) => {
           tenantId: tenant.tenantId,
           title: validatedData.title,
           slug: validatedData.type,
-          content: validatedData.content ? JSON.stringify(validatedData.content) : '',
+          content: validatedData.content
+            ? JSON.stringify(validatedData.content)
+            : "",
           components: validatedData.settings || {},
-          layout: validatedData.theme || 'default',
+          layout: validatedData.theme || "default",
           isPublished: validatedData.isEnabled,
           publishedAt: validatedData.isEnabled ? new Date() : null,
           metaTitle: validatedData.title,
           metaDescription: `${validatedData.type} section for ${tenant.tenantSlug}`,
-          metaKeywords: `["${validatedData.type}", "music", "band"]`
-        }
+          metaKeywords: `["${validatedData.type}", "music", "band"]`,
+        },
       });
 
       return NextResponse.json({
         success: true,
-        message: 'Section created successfully',
+        message: "Section created successfully",
         data: {
           id: newSection.id,
           type: newSection.slug,
@@ -194,29 +201,30 @@ export const POST = withAuth(async (request) => {
           settings: {
             layout: newSection.layout,
             metaTitle: newSection.metaTitle,
-            metaDescription: newSection.metaDescription
+            metaDescription: newSection.metaDescription,
           },
           createdAt: newSection.createdAt,
-          updatedAt: newSection.updatedAt
-        }
+          updatedAt: newSection.updatedAt,
+        },
       });
-
     }, requireContentAccess)(request, request.user, tenantSlug);
 
     return tenantResult;
-
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.issues },
-        { status: 400 }
+        { error: "Validation failed", details: error.issues },
+        { status: 400 },
       );
     }
 
-    console.error('Create section error:', error);
+    console.error("Create section error:", error);
     return NextResponse.json(
-      { error: 'Failed to create section', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: "Failed to create section",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 },
     );
   }
 }, requireEditor);
@@ -225,12 +233,12 @@ export const POST = withAuth(async (request) => {
 export const PUT = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
-    const tenantSlug = searchParams.get('tenantSlug');
-    
+    const tenantSlug = searchParams.get("tenantSlug");
+
     if (!tenantSlug) {
       return NextResponse.json(
-        { error: 'tenantSlug query parameter is required' },
-        { status: 400 }
+        { error: "tenantSlug query parameter is required" },
+        { status: 400 },
       );
     }
 
@@ -244,25 +252,27 @@ export const PUT = withAuth(async (request) => {
       const existingSection = await db.page.findFirst({
         where: {
           id: validatedData.id,
-          tenantId: tenant.tenantId
-        }
+          tenantId: tenant.tenantId,
+        },
       });
 
       if (!existingSection) {
         return NextResponse.json(
-          { error: 'Section not found' },
-          { status: 404 }
+          { error: "Section not found" },
+          { status: 404 },
         );
       }
 
       // Prepare update data
       const updateData: any = {
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
 
       if (validatedData.title) updateData.title = validatedData.title;
-      if (validatedData.content) updateData.content = JSON.stringify(validatedData.content);
-      if (validatedData.settings) updateData.components = validatedData.settings;
+      if (validatedData.content)
+        updateData.content = JSON.stringify(validatedData.content);
+      if (validatedData.settings)
+        updateData.components = validatedData.settings;
       if (validatedData.theme) updateData.layout = validatedData.theme;
       if (validatedData.isEnabled !== undefined) {
         updateData.isPublished = validatedData.isEnabled;
@@ -272,12 +282,12 @@ export const PUT = withAuth(async (request) => {
       // Update section
       const updatedSection = await db.page.update({
         where: { id: validatedData.id },
-        data: updateData
+        data: updateData,
       });
 
       return NextResponse.json({
         success: true,
-        message: 'Section updated successfully',
+        message: "Section updated successfully",
         data: {
           id: updatedSection.id,
           type: updatedSection.slug,
@@ -288,28 +298,29 @@ export const PUT = withAuth(async (request) => {
           settings: {
             layout: updatedSection.layout,
             metaTitle: updatedSection.metaTitle,
-            metaDescription: updatedSection.metaDescription
+            metaDescription: updatedSection.metaDescription,
           },
-          updatedAt: updatedSection.updatedAt
-        }
+          updatedAt: updatedSection.updatedAt,
+        },
       });
-
     }, requireContentAccess)(request, request.user, tenantSlug);
 
     return tenantResult;
-
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.issues },
-        { status: 400 }
+        { error: "Validation failed", details: error.issues },
+        { status: 400 },
       );
     }
 
-    console.error('Update section error:', error);
+    console.error("Update section error:", error);
     return NextResponse.json(
-      { error: 'Failed to update section', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: "Failed to update section",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 },
     );
   }
 }, requireEditor);
@@ -318,12 +329,12 @@ export const PUT = withAuth(async (request) => {
 export const PATCH = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
-    const tenantSlug = searchParams.get('tenantSlug');
-    
+    const tenantSlug = searchParams.get("tenantSlug");
+
     if (!tenantSlug) {
       return NextResponse.json(
-        { error: 'tenantSlug query parameter is required' },
-        { status: 400 }
+        { error: "tenantSlug query parameter is required" },
+        { status: 400 },
       );
     }
 
@@ -339,7 +350,7 @@ export const PATCH = withAuth(async (request) => {
 
         for (const section of validatedData.sections) {
           const updateData: any = { updatedAt: new Date() };
-          
+
           if (section.isEnabled !== undefined) {
             updateData.isPublished = section.isEnabled;
             updateData.publishedAt = section.isEnabled ? new Date() : null;
@@ -348,9 +359,9 @@ export const PATCH = withAuth(async (request) => {
           const updated = await tx.page.update({
             where: {
               id: section.id,
-              tenantId: tenant.tenantId // Ensure tenant isolation
+              tenantId: tenant.tenantId, // Ensure tenant isolation
             },
-            data: updateData
+            data: updateData,
           });
 
           updates.push({
@@ -359,7 +370,7 @@ export const PATCH = withAuth(async (request) => {
             title: updated.title,
             isEnabled: updated.isPublished,
             sortOrder: section.sortOrder || 0,
-            updatedAt: updated.updatedAt
+            updatedAt: updated.updatedAt,
           });
         }
 
@@ -368,27 +379,28 @@ export const PATCH = withAuth(async (request) => {
 
       return NextResponse.json({
         success: true,
-        message: 'Sections updated successfully',
+        message: "Sections updated successfully",
         data: updatedSections,
-        count: updatedSections.length
+        count: updatedSections.length,
       });
-
     }, requireContentAccess)(request, request.user, tenantSlug);
 
     return tenantResult;
-
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.issues },
-        { status: 400 }
+        { error: "Validation failed", details: error.issues },
+        { status: 400 },
       );
     }
 
-    console.error('Bulk update sections error:', error);
+    console.error("Bulk update sections error:", error);
     return NextResponse.json(
-      { error: 'Failed to update sections', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: "Failed to update sections",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 },
     );
   }
 }, requireEditor);
@@ -397,13 +409,13 @@ export const PATCH = withAuth(async (request) => {
 export const DELETE = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
-    const tenantSlug = searchParams.get('tenantSlug');
-    const sectionId = searchParams.get('sectionId');
-    
+    const tenantSlug = searchParams.get("tenantSlug");
+    const sectionId = searchParams.get("sectionId");
+
     if (!tenantSlug || !sectionId) {
       return NextResponse.json(
-        { error: 'tenantSlug and sectionId query parameters are required' },
-        { status: 400 }
+        { error: "tenantSlug and sectionId query parameters are required" },
+        { status: 400 },
       );
     }
 
@@ -414,41 +426,42 @@ export const DELETE = withAuth(async (request) => {
       const existingSection = await db.page.findFirst({
         where: {
           id: sectionId,
-          tenantId: tenant.tenantId
-        }
+          tenantId: tenant.tenantId,
+        },
       });
 
       if (!existingSection) {
         return NextResponse.json(
-          { error: 'Section not found' },
-          { status: 404 }
+          { error: "Section not found" },
+          { status: 404 },
         );
       }
 
       // Delete section
       await db.page.delete({
-        where: { id: sectionId }
+        where: { id: sectionId },
       });
 
       return NextResponse.json({
         success: true,
-        message: 'Section deleted successfully',
+        message: "Section deleted successfully",
         data: {
           id: sectionId,
           type: existingSection.slug,
-          title: existingSection.title
-        }
+          title: existingSection.title,
+        },
       });
-
     }, requireContentAccess)(request, request.user, tenantSlug);
 
     return tenantResult;
-
   } catch (error) {
-    console.error('Delete section error:', error);
+    console.error("Delete section error:", error);
     return NextResponse.json(
-      { error: 'Failed to delete section', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      {
+        error: "Failed to delete section",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 },
     );
   }
 }, requireEditor);

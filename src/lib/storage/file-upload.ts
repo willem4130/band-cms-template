@@ -3,37 +3,53 @@
  * Production-ready file upload with validation, optimization, and tenant isolation
  */
 
-import { NextRequest } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
-import { existsSync } from 'fs';
-import path from 'path';
-import crypto from 'crypto';
-import sharp from 'sharp';
-import { db } from '@/lib/db/client';
-import { TenantContext } from '@/lib/auth/tenant-middleware';
+import { NextRequest } from "next/server";
+import { writeFile, mkdir } from "fs/promises";
+import { existsSync } from "fs";
+import path from "path";
+import crypto from "crypto";
+import sharp from "sharp";
+import { db } from "@/lib/db/client";
+import { TenantContext } from "@/lib/auth/tenant-middleware";
 
 // File type configurations
 const ALLOWED_FILE_TYPES = {
   image: {
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'],
-    extensions: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'],
+    mimeTypes: [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+      "image/svg+xml",
+    ],
+    extensions: [".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"],
     maxSize: 10 * 1024 * 1024, // 10MB
   },
   video: {
-    mimeTypes: ['video/mp4', 'video/webm', 'video/mov', 'video/avi'],
-    extensions: ['.mp4', '.webm', '.mov', '.avi'],
+    mimeTypes: ["video/mp4", "video/webm", "video/mov", "video/avi"],
+    extensions: [".mp4", ".webm", ".mov", ".avi"],
     maxSize: 100 * 1024 * 1024, // 100MB
   },
   audio: {
-    mimeTypes: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/aac', 'audio/flac'],
-    extensions: ['.mp3', '.wav', '.ogg', '.aac', '.flac'],
+    mimeTypes: [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/ogg",
+      "audio/aac",
+      "audio/flac",
+    ],
+    extensions: [".mp3", ".wav", ".ogg", ".aac", ".flac"],
     maxSize: 50 * 1024 * 1024, // 50MB
   },
   document: {
-    mimeTypes: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-    extensions: ['.pdf', '.doc', '.docx'],
+    mimeTypes: [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ],
+    extensions: [".pdf", ".doc", ".docx"],
     maxSize: 25 * 1024 * 1024, // 25MB
-  }
+  },
 };
 
 // Subscription-based storage limits
@@ -52,7 +68,7 @@ const STORAGE_LIMITS = {
     totalStorage: 100 * 1024 * 1024 * 1024, // 100GB
     maxFileSize: 100 * 1024 * 1024, // 100MB
     maxFiles: -1, // Unlimited
-  }
+  },
 };
 
 export interface UploadResult {
@@ -84,12 +100,15 @@ export interface UploadOptions {
 /**
  * Generate unique filename with timestamp and random string
  */
-function generateUniqueFilename(originalName: string, tenantId: string): string {
+function generateUniqueFilename(
+  originalName: string,
+  tenantId: string,
+): string {
   const ext = path.extname(originalName).toLowerCase();
   const timestamp = Date.now();
-  const random = crypto.randomBytes(8).toString('hex');
+  const random = crypto.randomBytes(8).toString("hex");
   const tenantPrefix = tenantId.substring(0, 8);
-  
+
   return `${tenantPrefix}_${timestamp}_${random}${ext}`;
 }
 
@@ -109,28 +128,33 @@ function getFileTypeCategory(mimeType: string): string | null {
  * Validate file against allowed types and size limits
  */
 function validateFile(
-  file: File, 
-  tenant: TenantContext
+  file: File,
+  tenant: TenantContext,
 ): { valid: boolean; error?: string; category?: string } {
   // Check file type
   const category = getFileTypeCategory(file.type);
   if (!category) {
     return {
       valid: false,
-      error: `File type '${file.type}' is not allowed. Allowed types: ${Object.values(ALLOWED_FILE_TYPES).flatMap(c => c.mimeTypes).join(', ')}`
+      error: `File type '${file.type}' is not allowed. Allowed types: ${Object.values(
+        ALLOWED_FILE_TYPES,
+      )
+        .flatMap((c) => c.mimeTypes)
+        .join(", ")}`,
     };
   }
 
   // Check file size against subscription limits
   const limits = STORAGE_LIMITS[tenant.subscription];
-  const typeConfig = ALLOWED_FILE_TYPES[category as keyof typeof ALLOWED_FILE_TYPES];
-  
+  const typeConfig =
+    ALLOWED_FILE_TYPES[category as keyof typeof ALLOWED_FILE_TYPES];
+
   const maxAllowedSize = Math.min(limits.maxFileSize, typeConfig.maxSize);
-  
+
   if (file.size > maxAllowedSize) {
     return {
       valid: false,
-      error: `File size (${Math.round(file.size / 1024 / 1024)}MB) exceeds limit for ${tenant.subscription} plan (${Math.round(maxAllowedSize / 1024 / 1024)}MB)`
+      error: `File size (${Math.round(file.size / 1024 / 1024)}MB) exceeds limit for ${tenant.subscription} plan (${Math.round(maxAllowedSize / 1024 / 1024)}MB)`,
     };
   }
 
@@ -141,21 +165,25 @@ function validateFile(
  * Check tenant storage usage and limits
  */
 async function checkStorageUsage(
-  tenantId: string, 
+  tenantId: string,
   newFileSize: number,
-  subscription: TenantContext['subscription']
-): Promise<{ allowed: boolean; error?: string; usage?: any }> {
+  subscription: TenantContext["subscription"],
+): Promise<{
+  allowed: boolean;
+  error?: string;
+  usage?: Record<string, unknown>;
+}> {
   try {
     // Get current storage usage
     const usage = await db.media.aggregate({
       where: { tenantId },
       _sum: { size: true },
-      _count: { id: true }
+      _count: { id: true },
     });
 
     const currentStorage = usage._sum.size || 0;
-    const fileCount = usage._count || 0;
-    
+    const fileCount = usage._count.id || 0;
+
     const limits = STORAGE_LIMITS[subscription];
 
     // Check total storage limit
@@ -166,8 +194,8 @@ async function checkStorageUsage(
         usage: {
           current: currentStorage,
           limit: limits.totalStorage,
-          percentage: Math.round((currentStorage / limits.totalStorage) * 100)
-        }
+          percentage: Math.round((currentStorage / limits.totalStorage) * 100),
+        },
       };
     }
 
@@ -178,8 +206,8 @@ async function checkStorageUsage(
         error: `File count limit exceeded. Current: ${fileCount}, Limit: ${limits.maxFiles} for ${subscription} plan`,
         usage: {
           currentFiles: fileCount,
-          maxFiles: limits.maxFiles
-        }
+          maxFiles: limits.maxFiles,
+        },
       };
     }
 
@@ -190,15 +218,14 @@ async function checkStorageUsage(
         limit: limits.totalStorage,
         percentage: Math.round((currentStorage / limits.totalStorage) * 100),
         currentFiles: fileCount,
-        maxFiles: limits.maxFiles
-      }
+        maxFiles: limits.maxFiles,
+      },
     };
-
   } catch (error) {
-    console.error('Storage usage check error:', error);
+    console.error("Storage usage check error:", error);
     return {
       allowed: false,
-      error: 'Failed to check storage usage'
+      error: "Failed to check storage usage",
     };
   }
 }
@@ -208,35 +235,31 @@ async function checkStorageUsage(
  */
 async function optimizeImage(
   buffer: Buffer,
-  options: UploadOptions = {}
-): Promise<{ optimized: Buffer; metadata: any }> {
-  const {
-    maxWidth = 1920,
-    maxHeight = 1080,
-    quality = 85
-  } = options;
+  options: UploadOptions = {},
+): Promise<{ optimized: Buffer; metadata: sharp.Metadata }> {
+  const { maxWidth = 1920, maxHeight = 1080, quality = 85 } = options;
 
   let processor = sharp(buffer);
-  
+
   // Get original metadata
   const metadata = await processor.metadata();
-  
+
   // Resize if needed
   if (metadata.width && metadata.height) {
     if (metadata.width > maxWidth || metadata.height > maxHeight) {
       processor = processor.resize(maxWidth, maxHeight, {
-        fit: 'inside',
-        withoutEnlargement: true
+        fit: "inside",
+        withoutEnlargement: true,
       });
     }
   }
 
   // Apply optimization based on format
-  if (metadata.format === 'jpeg') {
+  if (metadata.format === "jpeg") {
     processor = processor.jpeg({ quality, progressive: true });
-  } else if (metadata.format === 'png') {
+  } else if (metadata.format === "png") {
     processor = processor.png({ quality, progressive: true });
-  } else if (metadata.format === 'webp') {
+  } else if (metadata.format === "webp") {
     processor = processor.webp({ quality });
   }
 
@@ -251,12 +274,12 @@ async function optimizeImage(
  */
 async function generateThumbnail(
   buffer: Buffer,
-  size: number = 300
+  size: number = 300,
 ): Promise<Buffer> {
   return await sharp(buffer)
     .resize(size, size, {
-      fit: 'cover',
-      position: 'center'
+      fit: "cover",
+      position: "center",
     })
     .jpeg({ quality: 80 })
     .toBuffer();
@@ -269,10 +292,10 @@ async function saveFileToStorage(
   buffer: Buffer,
   filename: string,
   tenantId: string,
-  folder?: string
+  folder?: string,
 ): Promise<string> {
   // Create tenant-specific directory structure
-  const baseUploadDir = path.join(process.cwd(), 'uploads');
+  const baseUploadDir = path.join(process.cwd(), "uploads");
   const tenantDir = path.join(baseUploadDir, tenantId);
   const finalDir = folder ? path.join(tenantDir, folder) : tenantDir;
 
@@ -286,12 +309,8 @@ async function saveFileToStorage(
   await writeFile(filePath, buffer);
 
   // Return relative URL path
-  const relativePath = path.relative(
-    path.join(process.cwd(), 'public'),
-    filePath
-  );
-  
-  return `/uploads/${tenantId}${folder ? `/${folder}` : ''}/${filename}`;
+  const folderPath = folder ? `/${folder}` : "";
+  return `/uploads/${tenantId}${folderPath}/${filename}`;
 }
 
 /**
@@ -300,17 +319,17 @@ async function saveFileToStorage(
 export async function handleFileUpload(
   request: NextRequest,
   tenant: TenantContext,
-  options: UploadOptions = {}
+  options: UploadOptions = {},
 ): Promise<UploadResult> {
   try {
     // Parse multipart form data
     const formData = await request.formData();
-    const file = formData.get('file') as File;
+    const file = formData.get("file") as File;
 
     if (!file) {
       return {
         success: false,
-        error: 'No file provided'
+        error: "No file provided",
       };
     }
 
@@ -319,7 +338,7 @@ export async function handleFileUpload(
     if (!validation.valid) {
       return {
         success: false,
-        error: validation.error
+        error: validation.error,
       };
     }
 
@@ -327,35 +346,35 @@ export async function handleFileUpload(
     const storageCheck = await checkStorageUsage(
       tenant.tenantId,
       file.size,
-      tenant.subscription
+      tenant.subscription,
     );
 
     if (!storageCheck.allowed) {
       return {
         success: false,
-        error: storageCheck.error
+        error: storageCheck.error,
       };
     }
 
     // Convert file to buffer
     const arrayBuffer = await file.arrayBuffer();
     let buffer = Buffer.from(arrayBuffer);
-    
+
     // Generate unique filename
     const filename = generateUniqueFilename(file.name, tenant.tenantId);
-    
+
     let thumbnailUrl: string | undefined;
     let width: number | undefined;
     let height: number | undefined;
     let optimizedSize = file.size;
 
     // Process image files
-    if (validation.category === 'image' && file.type !== 'image/svg+xml') {
+    if (validation.category === "image" && file.type !== "image/svg+xml") {
       try {
         // Optimize image
         if (options.optimizeImage !== false) {
           const { optimized, metadata } = await optimizeImage(buffer, options);
-          buffer = optimized;
+          buffer = Buffer.from(optimized);
           optimizedSize = buffer.length;
           width = metadata.width;
           height = metadata.height;
@@ -369,11 +388,11 @@ export async function handleFileUpload(
             thumbnailBuffer,
             thumbnailFilename,
             tenant.tenantId,
-            options.folder
+            options.folder,
           );
         }
       } catch (imageError) {
-        console.error('Image processing error:', imageError);
+        console.error("Image processing error:", imageError);
         // Continue with original file if processing fails
       }
     }
@@ -383,7 +402,7 @@ export async function handleFileUpload(
       buffer,
       filename,
       tenant.tenantId,
-      options.folder
+      options.folder,
     );
 
     // Save metadata to database
@@ -399,9 +418,9 @@ export async function handleFileUpload(
         width,
         height,
         folder: options.folder || null,
-        tags: '[]',
-        usageCount: 0
-      }
+        tags: "[]",
+        usageCount: 0,
+      },
     });
 
     return {
@@ -416,15 +435,14 @@ export async function handleFileUpload(
         thumbnailUrl: mediaRecord.thumbnailUrl || undefined,
         width: mediaRecord.width || undefined,
         height: mediaRecord.height || undefined,
-        duration: mediaRecord.duration || undefined
-      }
+        duration: mediaRecord.duration || undefined,
+      },
     };
-
   } catch (error) {
-    console.error('File upload error:', error);
+    console.error("File upload error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'File upload failed'
+      error: error instanceof Error ? error.message : "File upload failed",
     };
   }
 }
@@ -434,57 +452,60 @@ export async function handleFileUpload(
  */
 export async function deleteFile(
   fileId: string,
-  tenantId: string
+  tenantId: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
     // Get file record
     const mediaRecord = await db.media.findFirst({
       where: {
         id: fileId,
-        tenantId // Ensure tenant isolation
-      }
+        tenantId, // Ensure tenant isolation
+      },
     });
 
     if (!mediaRecord) {
       return {
         success: false,
-        error: 'File not found'
+        error: "File not found",
       };
     }
 
     // Delete from filesystem
-    const fs = await import('fs/promises');
-    const filePath = path.join(process.cwd(), 'public', mediaRecord.url);
-    
+    const fs = await import("fs/promises");
+    const filePath = path.join(process.cwd(), "public", mediaRecord.url);
+
     try {
       await fs.unlink(filePath);
     } catch (fsError) {
-      console.error('Failed to delete file from filesystem:', fsError);
+      console.error("Failed to delete file from filesystem:", fsError);
       // Continue with database deletion even if file deletion fails
     }
 
     // Delete thumbnail if exists
     if (mediaRecord.thumbnailUrl) {
-      const thumbnailPath = path.join(process.cwd(), 'public', mediaRecord.thumbnailUrl);
+      const thumbnailPath = path.join(
+        process.cwd(),
+        "public",
+        mediaRecord.thumbnailUrl,
+      );
       try {
         await fs.unlink(thumbnailPath);
       } catch (fsError) {
-        console.error('Failed to delete thumbnail:', fsError);
+        console.error("Failed to delete thumbnail:", fsError);
       }
     }
 
     // Delete from database
     await db.media.delete({
-      where: { id: fileId }
+      where: { id: fileId },
     });
 
     return { success: true };
-
   } catch (error) {
-    console.error('File deletion error:', error);
+    console.error("File deletion error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'File deletion failed'
+      error: error instanceof Error ? error.message : "File deletion failed",
     };
   }
 }

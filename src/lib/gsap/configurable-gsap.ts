@@ -3,11 +3,11 @@
  * Supports JSON-driven GSAP animations with performance optimization and admin configurability
  */
 
-'use client';
+"use client";
 
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { TextPlugin } from 'gsap/TextPlugin';
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { TextPlugin } from "gsap/TextPlugin";
 import type {
   GSAPConfig,
   AnimationBinding,
@@ -16,11 +16,11 @@ import type {
   AnimationMetrics,
   DeviceCapability,
   AnimationState,
-} from '@/types/animation';
-import { DEFAULT_PERFORMANCE_CONFIG } from '@/types/animation';
+} from "@/types/animation";
+import { DEFAULT_PERFORMANCE_CONFIG } from "@/types/animation";
 
 // Register GSAP plugins
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, TextPlugin);
 }
 
@@ -36,7 +36,10 @@ export class ConfigurableGSAP {
   private isInitialized = false;
 
   constructor(performanceConfig?: Partial<PerformanceConfig>) {
-    this.performanceConfig = { ...DEFAULT_PERFORMANCE_CONFIG, ...performanceConfig };
+    this.performanceConfig = {
+      ...DEFAULT_PERFORMANCE_CONFIG,
+      ...performanceConfig,
+    };
     this.deviceCapability = this.detectDeviceCapabilities();
     this.initialize();
   }
@@ -45,13 +48,15 @@ export class ConfigurableGSAP {
    * Initialize the animation system
    */
   private initialize(): void {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     // Set GSAP defaults based on device capabilities
     gsap.defaults({
-      duration: this.deviceCapability.recommendedQuality === 'high' ? 1 : 0.6,
-      ease: 'power2.out',
-      force3D: this.performanceConfig.useGPUAcceleration && this.deviceCapability.hasWebGL,
+      duration: this.deviceCapability.recommendedQuality === "high" ? 1 : 0.6,
+      ease: "power2.out",
+      force3D:
+        this.performanceConfig.useGPUAcceleration &&
+        this.deviceCapability.hasWebGL,
     });
 
     // Configure ScrollTrigger for performance
@@ -61,7 +66,10 @@ export class ConfigurableGSAP {
     });
 
     // Respect reduced motion preference
-    if (this.performanceConfig.respectReducedMotion && this.prefersReducedMotion()) {
+    if (
+      this.performanceConfig.respectReducedMotion &&
+      this.prefersReducedMotion()
+    ) {
       gsap.globalTimeline.timeScale(0.01);
     }
 
@@ -71,15 +79,18 @@ export class ConfigurableGSAP {
   /**
    * Create animation from JSON configuration
    */
-  public create(config: GSAPConfig, element?: HTMLElement): AnimationBinding | null {
+  public create(
+    config: GSAPConfig,
+    element?: HTMLElement,
+  ): AnimationBinding | null {
     try {
       // Validate configuration
       const validation = this.validateConfig(config);
       if (!validation.isValid) {
         this.handleError({
           id: `config-${config.id}`,
-          type: 'config',
-          message: `Invalid configuration: ${validation.errors.join(', ')}`,
+          type: "config",
+          message: `Invalid configuration: ${validation.errors.join(", ")}`,
           timestamp: new Date(),
           animationId: config.id,
         });
@@ -91,7 +102,7 @@ export class ConfigurableGSAP {
       if (!targetElement) {
         this.handleError({
           id: `element-${config.id}`,
-          type: 'runtime',
+          type: "runtime",
           message: `Element not found: ${config.selector}`,
           timestamp: new Date(),
           animationId: config.id,
@@ -104,8 +115,8 @@ export class ConfigurableGSAP {
       if (this.bindings.size >= (this.performanceConfig.maxAnimations || 10)) {
         this.handleError({
           id: `performance-${config.id}`,
-          type: 'performance',
-          message: 'Maximum animation limit reached',
+          type: "performance",
+          message: "Maximum animation limit reached",
           timestamp: new Date(),
           animationId: config.id,
         });
@@ -113,8 +124,11 @@ export class ConfigurableGSAP {
       }
 
       // Create animation based on type
-      const binding = this.createAnimationBinding(config, targetElement as HTMLElement);
-      
+      const binding = this.createAnimationBinding(
+        config,
+        targetElement as HTMLElement,
+      );
+
       if (binding) {
         this.bindings.set(config.id, binding);
         this.startPerformanceMonitoring(config.id);
@@ -124,8 +138,8 @@ export class ConfigurableGSAP {
     } catch (error) {
       this.handleError({
         id: `runtime-${config.id}`,
-        type: 'runtime',
-        message: error instanceof Error ? error.message : 'Unknown error',
+        type: "runtime",
+        message: error instanceof Error ? error.message : "Unknown error",
         details: error,
         timestamp: new Date(),
         animationId: config.id,
@@ -137,7 +151,10 @@ export class ConfigurableGSAP {
   /**
    * Create animation binding from configuration
    */
-  private createAnimationBinding(config: GSAPConfig, element: HTMLElement): AnimationBinding {
+  private createAnimationBinding(
+    config: GSAPConfig,
+    element: HTMLElement,
+  ): AnimationBinding {
     let timeline: gsap.core.Timeline | undefined;
     let tween: gsap.core.Tween | undefined;
 
@@ -174,7 +191,10 @@ export class ConfigurableGSAP {
   /**
    * Create GSAP timeline from configuration
    */
-  private createTimeline(config: GSAPConfig, element: HTMLElement): gsap.core.Timeline {
+  private createTimeline(
+    config: GSAPConfig,
+    element: HTMLElement,
+  ): gsap.core.Timeline {
     const timelineConfig = config.timeline || {};
     const timeline = gsap.timeline({
       delay: timelineConfig.delay,
@@ -191,28 +211,37 @@ export class ConfigurableGSAP {
       timeline.fromTo(element, config.from, {
         ...config.to,
         duration: timelineConfig.duration || 1,
-        ease: timelineConfig.ease || 'power2.out',
+        ease: timelineConfig.ease || "power2.out",
       });
     } else if (config.to) {
       timeline.to(element, {
         ...config.to,
         duration: timelineConfig.duration || 1,
-        ease: timelineConfig.ease || 'power2.out',
+        ease: timelineConfig.ease || "power2.out",
       });
     }
 
     // Add ScrollTrigger if configured
     if (config.scrollTrigger) {
-      const { onEnter, onLeave, onEnterBack, onLeaveBack, onToggle, onUpdate, snap, ...scrollTriggerConfig } = config.scrollTrigger;
-      
+      const {
+        onEnter,
+        onLeave,
+        onEnterBack,
+        onLeaveBack,
+        onToggle,
+        onUpdate,
+        snap,
+        ...scrollTriggerConfig
+      } = config.scrollTrigger;
+
       ScrollTrigger.create({
         ...scrollTriggerConfig,
         id: config.id,
         trigger: scrollTriggerConfig.trigger || element,
         animation: timeline,
         snap: snap === true ? "labels" : snap === false ? undefined : snap,
-        onEnter: () => this.handleTriggerEvent(config.id, 'enter'),
-        onLeave: () => this.handleTriggerEvent(config.id, 'leave'),
+        onEnter: () => this.handleTriggerEvent(config.id, "enter"),
+        onLeave: () => this.handleTriggerEvent(config.id, "leave"),
       });
     }
 
@@ -222,11 +251,14 @@ export class ConfigurableGSAP {
   /**
    * Create GSAP tween from configuration
    */
-  private createTween(config: GSAPConfig, element: HTMLElement): gsap.core.Tween {
+  private createTween(
+    config: GSAPConfig,
+    element: HTMLElement,
+  ): gsap.core.Tween {
     const tweenConfig = {
       ...config.to,
       duration: config.timeline?.duration || 1,
-      ease: config.timeline?.ease || 'power2.out',
+      ease: config.timeline?.ease || "power2.out",
       delay: config.timeline?.delay || 0,
       onComplete: () => this.handleTweenComplete(config.id),
       onUpdate: () => this.updatePerformanceMetrics(config.id),
@@ -253,7 +285,9 @@ export class ConfigurableGSAP {
         ...config,
         ...responsiveOverride,
         to: { ...config.to, ...responsiveOverride.to },
-        from: config.from ? { ...config.from, ...responsiveOverride.from } : undefined,
+        from: config.from
+          ? { ...config.from, ...responsiveOverride.from }
+          : undefined,
       };
     }
 
@@ -268,7 +302,7 @@ export class ConfigurableGSAP {
     if (!binding) return;
 
     binding.isActive = true;
-    
+
     if (binding.timeline) {
       binding.timeline.play();
     } else if (binding.tween) {
@@ -284,7 +318,7 @@ export class ConfigurableGSAP {
     if (!binding) return;
 
     binding.isActive = false;
-    
+
     if (binding.timeline) {
       binding.timeline.pause();
     } else if (binding.tween) {
@@ -317,7 +351,10 @@ export class ConfigurableGSAP {
   /**
    * Update animation configuration
    */
-  public updateConfig(animationId: string, newConfig: Partial<GSAPConfig>): void {
+  public updateConfig(
+    animationId: string,
+    newConfig: Partial<GSAPConfig>,
+  ): void {
     const binding = this.bindings.get(animationId);
     if (!binding) return;
 
@@ -326,8 +363,11 @@ export class ConfigurableGSAP {
 
     // Create new animation with updated config
     const updatedConfig = { ...binding.config, ...newConfig };
-    const newBinding = this.createAnimationBinding(updatedConfig, binding.element);
-    
+    const newBinding = this.createAnimationBinding(
+      updatedConfig,
+      binding.element,
+    );
+
     if (newBinding) {
       this.bindings.set(animationId, newBinding);
     }
@@ -338,16 +378,16 @@ export class ConfigurableGSAP {
    */
   public getState(animationId: string): AnimationState {
     const binding = this.bindings.get(animationId);
-    if (!binding) return 'idle';
+    if (!binding) return "idle";
 
     const animation = binding.timeline || binding.tween;
-    if (!animation) return 'idle';
+    if (!animation) return "idle";
 
-    if (animation.isActive()) return 'running';
-    if (animation.paused()) return 'paused';
-    if (animation.progress() >= 1) return 'completed';
-    
-    return 'idle';
+    if (animation.isActive()) return "running";
+    if (animation.paused()) return "paused";
+    if (animation.progress() >= 1) return "completed";
+
+    return "idle";
   }
 
   /**
@@ -364,27 +404,31 @@ export class ConfigurableGSAP {
   /**
    * Validate animation configuration
    */
-  private validateConfig(config: GSAPConfig): { isValid: boolean; errors: string[] } {
+  private validateConfig(config: GSAPConfig): {
+    isValid: boolean;
+    errors: string[];
+  } {
     const errors: string[] = [];
 
-    if (!config.id) errors.push('Animation ID is required');
-    if (!config.selector) errors.push('Element selector is required');
-    if (!config.to && !config.timeline) errors.push('Animation target properties are required');
+    if (!config.id) errors.push("Animation ID is required");
+    if (!config.selector) errors.push("Element selector is required");
+    if (!config.to && !config.timeline)
+      errors.push("Animation target properties are required");
 
     // Validate selector syntax
     try {
       document.querySelector(config.selector);
     } catch {
-      errors.push('Invalid CSS selector');
+      errors.push("Invalid CSS selector");
     }
 
     // Validate performance impact
     if (config.to) {
-      const heavyProperties = ['filter', 'boxShadow', 'textShadow'];
-      const hasHeavyProps = heavyProperties.some(prop => prop in config.to!);
-      
-      if (hasHeavyProps && this.deviceCapability.recommendedQuality === 'low') {
-        errors.push('Heavy properties detected on low-performance device');
+      const heavyProperties = ["filter", "boxShadow", "textShadow"];
+      const hasHeavyProps = heavyProperties.some((prop) => prop in config.to!);
+
+      if (hasHeavyProps && this.deviceCapability.recommendedQuality === "low") {
+        errors.push("Heavy properties detected on low-performance device");
       }
     }
 
@@ -398,31 +442,38 @@ export class ConfigurableGSAP {
    * Detect device capabilities
    */
   private detectDeviceCapabilities(): DeviceCapability {
-    if (typeof window === 'undefined') {
+    if (typeof window === "undefined") {
       return {
         hasWebGL: false,
         cores: 1,
         memory: 1,
         supportedFeatures: [],
-        recommendedQuality: 'low',
+        recommendedQuality: "low",
       };
     }
 
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    const canvas = document.createElement("canvas");
+    const gl =
+      canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
     const hasWebGL = !!gl;
-    
-    const cores = navigator.hardwareConcurrency || 2;
-    const memory = (navigator as unknown).deviceMemory || 2;
-    
-    const supportedFeatures: string[] = [];
-    if (hasWebGL) supportedFeatures.push('webgl');
-    if ('IntersectionObserver' in window) supportedFeatures.push('intersection-observer');
-    if ('ResizeObserver' in window) supportedFeatures.push('resize-observer');
 
-    const recommendedQuality: 'low' | 'medium' | 'high' = 
-      hasWebGL && cores >= 4 && memory >= 4 ? 'high' :
-      cores >= 2 && memory >= 2 ? 'medium' : 'low';
+    const cores = navigator.hardwareConcurrency || 2;
+    const memory =
+      (navigator as typeof navigator & { deviceMemory?: number })
+        .deviceMemory || 2;
+
+    const supportedFeatures: string[] = [];
+    if (hasWebGL) supportedFeatures.push("webgl");
+    if ("IntersectionObserver" in window)
+      supportedFeatures.push("intersection-observer");
+    if ("ResizeObserver" in window) supportedFeatures.push("resize-observer");
+
+    const recommendedQuality: "low" | "medium" | "high" =
+      hasWebGL && cores >= 4 && memory >= 4
+        ? "high"
+        : cores >= 2 && memory >= 2
+          ? "medium"
+          : "low";
 
     return {
       hasWebGL,
@@ -436,21 +487,21 @@ export class ConfigurableGSAP {
   /**
    * Get current viewport breakpoint
    */
-  private getCurrentViewport(): 'mobile' | 'tablet' | 'desktop' {
-    if (typeof window === 'undefined') return 'desktop';
-    
+  private getCurrentViewport(): "mobile" | "tablet" | "desktop" {
+    if (typeof window === "undefined") return "desktop";
+
     const width = window.innerWidth;
-    if (width < 768) return 'mobile';
-    if (width < 1024) return 'tablet';
-    return 'desktop';
+    if (width < 768) return "mobile";
+    if (width < 1024) return "tablet";
+    return "desktop";
   }
 
   /**
    * Check if user prefers reduced motion
    */
   private prefersReducedMotion(): boolean {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   /**
@@ -480,8 +531,11 @@ export class ConfigurableGSAP {
     if (!metrics) return;
 
     const currentTime = performance.now();
-    const fps = 1000 / (currentTime - (metrics.fps[metrics.fps.length - 1] || metrics.startTime));
-    
+    const fps =
+      1000 /
+      (currentTime -
+        (metrics.fps[metrics.fps.length - 1] || metrics.startTime));
+
     metrics.fps.push(currentTime);
     metrics.duration = currentTime - metrics.startTime;
 
@@ -496,9 +550,11 @@ export class ConfigurableGSAP {
     }
 
     // Calculate performance score
-    const avgFps = metrics.fps.length > 1 ? 
-      (metrics.fps.length - 1) * 1000 / (currentTime - metrics.fps[0]) : 60;
-    
+    const avgFps =
+      metrics.fps.length > 1
+        ? ((metrics.fps.length - 1) * 1000) / (currentTime - metrics.fps[0])
+        : 60;
+
     metrics.performance_score = Math.min(100, (avgFps / 60) * 100);
   }
 
@@ -510,12 +566,12 @@ export class ConfigurableGSAP {
     if (!metrics) return;
 
     metrics.endTime = performance.now();
-    
+
     // Log performance issues
     if (metrics.performance_score < 50) {
       this.handleError({
         id: `performance-${animationId}`,
-        type: 'performance',
+        type: "performance",
         message: `Poor animation performance: ${metrics.performance_score.toFixed(1)}% score`,
         details: metrics,
         timestamp: new Date(),
@@ -529,15 +585,15 @@ export class ConfigurableGSAP {
    */
   private handleError(error: AnimationError): void {
     this.errors.push(error);
-    
+
     // Keep only last 100 errors
     if (this.errors.length > 100) {
       this.errors = this.errors.slice(-100);
     }
 
     // Log to console in development
-    if (process.env.NODE_ENV === 'development') {
-      console.warn('ConfigurableGSAP Error:', error);
+    if (process.env.NODE_ENV === "development") {
+      console.warn("ConfigurableGSAP Error:", error);
     }
   }
 
@@ -567,7 +623,7 @@ export class ConfigurableGSAP {
    * Handle scroll trigger events
    */
   private handleTriggerEvent(animationId: string, event: string): void {
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env.NODE_ENV === "development") {
       console.log(`Animation ${animationId} trigger: ${event}`);
     }
   }
@@ -626,7 +682,9 @@ let globalInstance: ConfigurableGSAP | null = null;
 /**
  * Get or create global ConfigurableGSAP instance
  */
-export function getConfigurableGSAP(config?: Partial<PerformanceConfig>): ConfigurableGSAP {
+export function getConfigurableGSAP(
+  config?: Partial<PerformanceConfig>,
+): ConfigurableGSAP {
   if (!globalInstance) {
     globalInstance = new ConfigurableGSAP(config);
   }
@@ -636,7 +694,10 @@ export function getConfigurableGSAP(config?: Partial<PerformanceConfig>): Config
 /**
  * Utility function to create animation from JSON config
  */
-export function createAnimation(config: GSAPConfig, element?: HTMLElement): AnimationBinding | null {
+export function createAnimation(
+  config: GSAPConfig,
+  element?: HTMLElement,
+): AnimationBinding | null {
   const gsapInstance = getConfigurableGSAP();
   return gsapInstance.create(config, element);
 }
@@ -644,9 +705,11 @@ export function createAnimation(config: GSAPConfig, element?: HTMLElement): Anim
 /**
  * Utility function to batch create animations
  */
-export function createAnimationBatch(configs: GSAPConfig[]): (AnimationBinding | null)[] {
+export function createAnimationBatch(
+  configs: GSAPConfig[],
+): (AnimationBinding | null)[] {
   const gsapInstance = getConfigurableGSAP();
-  return configs.map(config => gsapInstance.create(config));
+  return configs.map((config) => gsapInstance.create(config));
 }
 
 export default ConfigurableGSAP;

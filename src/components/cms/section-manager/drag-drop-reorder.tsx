@@ -3,35 +3,40 @@
  * Professional drag-and-drop interface for section management
  */
 
-'use client';
+"use client";
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
-import { 
-  GripVertical, 
-  Eye, 
-  EyeOff, 
-  Settings, 
-  Copy, 
-  Trash2, 
+import React, { useState, useCallback, useRef, useEffect } from "react";
+import {
+  DragDropContext,
+  Droppable,
+  Draggable,
+  DropResult,
+} from "@hello-pangea/dnd";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import {
+  GripVertical,
+  Eye,
+  EyeOff,
+  Settings,
+  Copy,
+  Trash2,
   MoreVertical,
   CheckCircle,
   AlertCircle,
-  Clock
-} from 'lucide-react';
+  Clock,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 // Section item interface
 export interface SectionItem {
@@ -40,12 +45,12 @@ export interface SectionItem {
   title: string;
   isEnabled: boolean;
   sortOrder: number;
-  status: 'draft' | 'published' | 'needs-review';
+  status: "draft" | "published" | "needs-review";
   lastModified: Date;
   hasUnsavedChanges?: boolean;
   template?: string;
   estimatedSetupTime?: number;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 interface DragDropReorderProps {
@@ -62,38 +67,38 @@ interface DragDropReorderProps {
 
 // Section type icons mapping
 const SECTION_ICONS = {
-  hero: '🎯',
-  about: '👥',
-  music: '🎵',
-  gallery: '📸',
-  video: '🎬',
-  tours: '📅',
-  news: '📰',
-  contact: '📧',
-  store: '🛍️',
-  press: '📄'
+  hero: "🎯",
+  about: "👥",
+  music: "🎵",
+  gallery: "📸",
+  video: "🎬",
+  tours: "📅",
+  news: "📰",
+  contact: "📧",
+  store: "🛍️",
+  press: "📄",
 };
 
 // Section status configurations
 const STATUS_CONFIG = {
   draft: {
     icon: Clock,
-    color: 'text-yellow-600',
-    bgColor: 'bg-yellow-100',
-    label: 'Draft'
+    color: "text-yellow-600",
+    bgColor: "bg-yellow-100",
+    label: "Draft",
   },
   published: {
     icon: CheckCircle,
-    color: 'text-green-600',
-    bgColor: 'bg-green-100',
-    label: 'Published'
+    color: "text-green-600",
+    bgColor: "bg-green-100",
+    label: "Published",
   },
-  'needs-review': {
+  "needs-review": {
     icon: AlertCircle,
-    color: 'text-orange-600',
-    bgColor: 'bg-orange-100',
-    label: 'Needs Review'
-  }
+    color: "text-orange-600",
+    bgColor: "bg-orange-100",
+    label: "Needs Review",
+  },
 };
 
 export function DragDropReorder({
@@ -105,13 +110,12 @@ export function DragDropReorder({
   onDeleteSection,
   className,
   disabled = false,
-  showPreview = true
+  showPreview = true,
 }: DragDropReorderProps) {
   const [isDragging, setIsDragging] = useState(false);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [localSections, setLocalSections] = useState(sections);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const reorderTimeoutRef = useRef<NodeJS.Timeout>();
+  const reorderTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Update local state when props change
   useEffect(() => {
@@ -125,7 +129,7 @@ export function DragDropReorder({
       if (reorderTimeoutRef.current) {
         clearTimeout(reorderTimeoutRef.current);
       }
-      
+
       reorderTimeoutRef.current = setTimeout(() => {
         onReorder(localSections);
         setHasUnsavedChanges(false);
@@ -143,43 +147,50 @@ export function DragDropReorder({
     setIsDragging(true);
   }, []);
 
-  const handleDragEnd = useCallback((result: DropResult) => {
-    setIsDragging(false);
-    setDraggedIndex(null);
+  const handleDragEnd = useCallback(
+    (result: DropResult) => {
+      setIsDragging(false);
 
-    const { destination, source } = result;
+      const { destination, source } = result;
 
-    // No destination or dropped in same position
-    if (!destination || destination.index === source.index) {
-      return;
-    }
+      // No destination or dropped in same position
+      if (!destination || destination.index === source.index) {
+        return;
+      }
 
-    // Reorder sections
-    const newSections = Array.from(localSections);
-    const [removed] = newSections.splice(source.index, 1);
-    newSections.splice(destination.index, 0, removed);
+      // Reorder sections
+      const newSections = Array.from(localSections);
+      const [removed] = newSections.splice(source.index, 1);
+      newSections.splice(destination.index, 0, removed);
 
-    // Update sort orders
-    const updatedSections = newSections.map((section, index) => ({
-      ...section,
-      sortOrder: index,
-      hasUnsavedChanges: true
-    }));
+      // Update sort orders
+      const updatedSections = newSections.map((section, index) => ({
+        ...section,
+        sortOrder: index,
+        hasUnsavedChanges: true,
+      }));
 
-    setLocalSections(updatedSections);
-    setHasUnsavedChanges(true);
-  }, [localSections]);
+      setLocalSections(updatedSections);
+      setHasUnsavedChanges(true);
+    },
+    [localSections],
+  );
 
-  const handleToggleEnabled = useCallback((sectionId: string, enabled: boolean) => {
-    onToggleEnabled(sectionId, enabled);
-    
-    // Update local state immediately for responsive UI
-    setLocalSections(prev => prev.map(section => 
-      section.id === sectionId 
-        ? { ...section, isEnabled: enabled, hasUnsavedChanges: true }
-        : section
-    ));
-  }, [onToggleEnabled]);
+  const handleToggleEnabled = useCallback(
+    (sectionId: string, enabled: boolean) => {
+      onToggleEnabled(sectionId, enabled);
+
+      // Update local state immediately for responsive UI
+      setLocalSections((prev) =>
+        prev.map((section) =>
+          section.id === sectionId
+            ? { ...section, isEnabled: enabled, hasUnsavedChanges: true }
+            : section,
+        ),
+      );
+    },
+    [onToggleEnabled],
+  );
 
   const formatLastModified = (date: Date): string => {
     const now = new Date();
@@ -188,22 +199,29 @@ export function DragDropReorder({
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-    if (diffMins < 1) return 'Just now';
+    if (diffMins < 1) return "Just now";
     if (diffMins < 60) return `${diffMins}m ago`;
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays < 7) return `${diffDays}d ago`;
-    
+
     return date.toLocaleDateString();
   };
 
-  const SectionCard = ({ section, index }: { section: SectionItem; index: number }) => {
+  const SectionCard = ({
+    section,
+    index,
+  }: {
+    section: SectionItem;
+    index: number;
+  }) => {
     const statusConfig = STATUS_CONFIG[section.status];
     const StatusIcon = statusConfig.icon;
-    const sectionIcon = SECTION_ICONS[section.type as keyof typeof SECTION_ICONS] || '📄';
+    const sectionIcon =
+      SECTION_ICONS[section.type as keyof typeof SECTION_ICONS] || "📄";
 
     return (
-      <Draggable 
-        draggableId={section.id} 
+      <Draggable
+        draggableId={section.id}
         index={index}
         isDragDisabled={disabled}
       >
@@ -212,11 +230,12 @@ export function DragDropReorder({
             ref={provided.innerRef}
             {...provided.draggableProps}
             className={cn(
-              'transition-all duration-200 hover:shadow-md',
-              snapshot.isDragging && 'shadow-lg rotate-1 scale-105',
-              !section.isEnabled && 'opacity-60',
-              section.hasUnsavedChanges && 'ring-2 ring-blue-500 ring-opacity-50',
-              className
+              "transition-all duration-200 hover:shadow-md",
+              snapshot.isDragging && "shadow-lg rotate-1 scale-105",
+              !section.isEnabled && "opacity-60",
+              section.hasUnsavedChanges &&
+                "ring-2 ring-blue-500 ring-opacity-50",
+              className,
             )}
           >
             <CardHeader className="pb-3">
@@ -226,9 +245,9 @@ export function DragDropReorder({
                   <div
                     {...provided.dragHandleProps}
                     className={cn(
-                      'p-1 rounded cursor-grab active:cursor-grabbing',
-                      'hover:bg-gray-100 transition-colors',
-                      disabled && 'cursor-not-allowed opacity-50'
+                      "p-1 rounded cursor-grab active:cursor-grabbing",
+                      "hover:bg-gray-100 transition-colors",
+                      disabled && "cursor-not-allowed opacity-50",
                     )}
                   >
                     <GripVertical className="h-4 w-4 text-gray-500" />
@@ -243,29 +262,33 @@ export function DragDropReorder({
                       <h3 className="font-medium text-sm truncate">
                         {section.title}
                       </h3>
-                      
+
                       {section.hasUnsavedChanges && (
                         <Badge variant="outline" className="text-xs">
                           Unsaved
                         </Badge>
                       )}
                     </div>
-                    
+
                     <div className="flex items-center space-x-2 mt-1">
                       <Badge variant="secondary" className="text-xs">
                         {section.type}
                       </Badge>
-                      
-                      <div className={cn(
-                        'flex items-center space-x-1 px-2 py-0.5 rounded-full text-xs',
-                        statusConfig.bgColor
-                      )}>
-                        <StatusIcon className={cn('h-3 w-3', statusConfig.color)} />
+
+                      <div
+                        className={cn(
+                          "flex items-center space-x-1 px-2 py-0.5 rounded-full text-xs",
+                          statusConfig.bgColor,
+                        )}
+                      >
+                        <StatusIcon
+                          className={cn("h-3 w-3", statusConfig.color)}
+                        />
                         <span className={statusConfig.color}>
                           {statusConfig.label}
                         </span>
                       </div>
-                      
+
                       {section.template && (
                         <Badge variant="outline" className="text-xs">
                           Template: {section.template}
@@ -281,8 +304,9 @@ export function DragDropReorder({
                   <div className="flex items-center space-x-2">
                     <Switch
                       checked={section.isEnabled}
-                      onCheckedChange={(checked) => handleToggleEnabled(section.id, checked)}
-                      size="sm"
+                      onCheckedChange={(checked) =>
+                        handleToggleEnabled(section.id, checked)
+                      }
                       disabled={disabled}
                     />
                     {section.isEnabled ? (
@@ -300,25 +324,25 @@ export function DragDropReorder({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem 
+                      <DropdownMenuItem
                         onClick={() => onEditSection(section.id)}
                         className="flex items-center space-x-2"
                       >
                         <Settings className="h-4 w-4" />
                         <span>Edit Section</span>
                       </DropdownMenuItem>
-                      
-                      <DropdownMenuItem 
+
+                      <DropdownMenuItem
                         onClick={() => onDuplicateSection(section.id)}
                         className="flex items-center space-x-2"
                       >
                         <Copy className="h-4 w-4" />
                         <span>Duplicate</span>
                       </DropdownMenuItem>
-                      
+
                       <DropdownMenuSeparator />
-                      
-                      <DropdownMenuItem 
+
+                      <DropdownMenuItem
                         onClick={() => onDeleteSection(section.id)}
                         className="flex items-center space-x-2 text-red-600"
                       >
@@ -335,7 +359,9 @@ export function DragDropReorder({
               <CardContent className="pt-0">
                 <Separator className="mb-3" />
                 <div className="text-xs text-gray-500 space-y-1">
-                  <div>Last modified: {formatLastModified(section.lastModified)}</div>
+                  <div>
+                    Last modified: {formatLastModified(section.lastModified)}
+                  </div>
                   {section.estimatedSetupTime && (
                     <div>Setup time: ~{section.estimatedSetupTime} min</div>
                   )}
@@ -350,16 +376,17 @@ export function DragDropReorder({
   };
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn("space-y-4", className)}>
       {/* Header with status */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <h2 className="text-lg font-semibold">Section Order</h2>
           <Badge variant="outline">
-            {localSections.filter(s => s.isEnabled).length} of {localSections.length} active
+            {localSections.filter((s) => s.isEnabled).length} of{" "}
+            {localSections.length} active
           </Badge>
         </div>
-        
+
         {hasUnsavedChanges && (
           <div className="flex items-center space-x-2 text-sm text-blue-600">
             <Clock className="h-4 w-4" />
@@ -376,26 +403,28 @@ export function DragDropReorder({
               {...provided.droppableProps}
               ref={provided.innerRef}
               className={cn(
-                'space-y-3 min-h-[200px] p-4 rounded-lg border-2 border-dashed',
-                snapshot.isDraggingOver 
-                  ? 'border-blue-500 bg-blue-50' 
-                  : 'border-gray-200 bg-gray-50',
-                isDragging && 'bg-blue-50',
-                disabled && 'opacity-50 pointer-events-none'
+                "space-y-3 min-h-[200px] p-4 rounded-lg border-2 border-dashed",
+                snapshot.isDraggingOver
+                  ? "border-blue-500 bg-blue-50"
+                  : "border-gray-200 bg-gray-50",
+                isDragging && "bg-blue-50",
+                disabled && "opacity-50 pointer-events-none",
               )}
             >
               {localSections.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <div className="text-4xl mb-2">📄</div>
                   <p>No sections yet</p>
-                  <p className="text-sm">Add sections to start building your website</p>
+                  <p className="text-sm">
+                    Add sections to start building your website
+                  </p>
                 </div>
               ) : (
                 localSections.map((section, index) => (
-                  <SectionCard 
-                    key={section.id} 
-                    section={section} 
-                    index={index} 
+                  <SectionCard
+                    key={section.id}
+                    section={section}
+                    index={index}
                   />
                 ))
               )}
@@ -408,7 +437,8 @@ export function DragDropReorder({
       {/* Instructions */}
       {!disabled && localSections.length > 0 && (
         <div className="text-xs text-gray-500 text-center">
-          Drag sections to reorder • Toggle visibility with switches • Use menu for more options
+          Drag sections to reorder • Toggle visibility with switches • Use menu
+          for more options
         </div>
       )}
     </div>
@@ -416,19 +446,23 @@ export function DragDropReorder({
 }
 
 // Utility function to create a section item from raw data
-export function createSectionItem(rawSection: any): SectionItem {
+export function createSectionItem(
+  rawSection: Partial<SectionItem> & { id?: string },
+): SectionItem {
   return {
     id: rawSection.id || `section-${Date.now()}`,
-    type: rawSection.type || 'about',
-    title: rawSection.title || 'Untitled Section',
+    type: rawSection.type || "about",
+    title: rawSection.title || "Untitled Section",
     isEnabled: rawSection.isEnabled ?? true,
     sortOrder: rawSection.sortOrder || 0,
-    status: rawSection.status || 'draft',
-    lastModified: rawSection.lastModified ? new Date(rawSection.lastModified) : new Date(),
+    status: rawSection.status || "draft",
+    lastModified: rawSection.lastModified
+      ? new Date(rawSection.lastModified)
+      : new Date(),
     hasUnsavedChanges: rawSection.hasUnsavedChanges || false,
     template: rawSection.template,
     estimatedSetupTime: rawSection.estimatedSetupTime,
-    metadata: rawSection.metadata || {}
+    metadata: rawSection.metadata || {},
   };
 }
 
@@ -441,35 +475,43 @@ export function useSectionReordering(initialSections: SectionItem[]) {
     setSections(newSections);
   }, []);
 
-  const toggleSectionEnabled = useCallback((sectionId: string, enabled: boolean) => {
-    setSections(prev => prev.map(section => 
-      section.id === sectionId 
-        ? { ...section, isEnabled: enabled }
-        : section
-    ));
-  }, []);
+  const toggleSectionEnabled = useCallback(
+    (sectionId: string, enabled: boolean) => {
+      setSections((prev) =>
+        prev.map((section) =>
+          section.id === sectionId
+            ? { ...section, isEnabled: enabled }
+            : section,
+        ),
+      );
+    },
+    [],
+  );
 
   const addSection = useCallback((newSection: SectionItem) => {
-    setSections(prev => [...prev, {
-      ...newSection,
-      sortOrder: prev.length
-    }]);
+    setSections((prev) => [
+      ...prev,
+      {
+        ...newSection,
+        sortOrder: prev.length,
+      },
+    ]);
   }, []);
 
   const removeSection = useCallback((sectionId: string) => {
-    setSections(prev => {
-      const filtered = prev.filter(section => section.id !== sectionId);
+    setSections((prev) => {
+      const filtered = prev.filter((section) => section.id !== sectionId);
       // Reorder remaining sections
       return filtered.map((section, index) => ({
         ...section,
-        sortOrder: index
+        sortOrder: index,
       }));
     });
   }, []);
 
   const duplicateSection = useCallback((sectionId: string) => {
-    setSections(prev => {
-      const sectionToDuplicate = prev.find(s => s.id === sectionId);
+    setSections((prev) => {
+      const sectionToDuplicate = prev.find((s) => s.id === sectionId);
       if (!sectionToDuplicate) return prev;
 
       const duplicated: SectionItem = {
@@ -477,19 +519,19 @@ export function useSectionReordering(initialSections: SectionItem[]) {
         id: `${sectionToDuplicate.id}-copy-${Date.now()}`,
         title: `${sectionToDuplicate.title} (Copy)`,
         sortOrder: sectionToDuplicate.sortOrder + 1,
-        status: 'draft',
+        status: "draft",
         lastModified: new Date(),
-        hasUnsavedChanges: true
+        hasUnsavedChanges: true,
       };
 
       // Insert after original section
       const newSections = [...prev];
       newSections.splice(sectionToDuplicate.sortOrder + 1, 0, duplicated);
-      
+
       // Update sort orders
       return newSections.map((section, index) => ({
         ...section,
-        sortOrder: index
+        sortOrder: index,
       }));
     });
   }, []);
@@ -502,6 +544,6 @@ export function useSectionReordering(initialSections: SectionItem[]) {
     toggleSectionEnabled,
     addSection,
     removeSection,
-    duplicateSection
+    duplicateSection,
   };
 }

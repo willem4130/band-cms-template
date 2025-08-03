@@ -3,18 +3,17 @@
  * Production-ready API for media management with UploadThing integration
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { db } from '@/lib/db/client';
-import { config } from '@/lib/config/env';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { db } from "@/lib/db/client";
 
 // Validation schemas
 const uploadMetadataSchema = z.object({
-  filename: z.string().min(1, 'Filename is required'),
-  originalName: z.string().min(1, 'Original name is required'),
-  mimeType: z.string().min(1, 'MIME type is required'),
-  size: z.number().positive('Size must be positive'),
-  url: z.string().url('Valid URL is required'),
+  filename: z.string().min(1, "Filename is required"),
+  originalName: z.string().min(1, "Original name is required"),
+  mimeType: z.string().min(1, "MIME type is required"),
+  size: z.number().positive("Size must be positive"),
+  url: z.string().url("Valid URL is required"),
   thumbnailUrl: z.string().url().optional(),
   width: z.number().positive().optional(),
   height: z.number().positive().optional(),
@@ -23,33 +22,41 @@ const uploadMetadataSchema = z.object({
   caption: z.string().optional(),
   tags: z.array(z.string()).default([]),
   folder: z.string().optional(),
-  tenantId: z.string().min(1, 'Tenant ID is required'),
+  tenantId: z.string().min(1, "Tenant ID is required"),
 });
 
 const querySchema = z.object({
-  page: z.string().optional().transform(val => val ? parseInt(val) : 1),
-  limit: z.string().optional().transform(val => val ? parseInt(val) : 20),
+  page: z
+    .string()
+    .optional()
+    .transform((val) => (val ? parseInt(val) : 1)),
+  limit: z
+    .string()
+    .optional()
+    .transform((val) => (val ? parseInt(val) : 20)),
   search: z.string().optional(),
-  type: z.enum(['image', 'video', 'audio', 'document']).optional(),
+  type: z.enum(["image", "video", "audio", "document"]).optional(),
   folder: z.string().optional(),
   tags: z.string().optional(),
-  tenantId: z.string().min(1, 'Tenant ID is required'),
+  tenantId: z.string().min(1, "Tenant ID is required"),
 });
 
 const bulkActionSchema = z.object({
-  action: z.enum(['delete', 'move', 'tag', 'untag']),
-  mediaIds: z.array(z.string()).min(1, 'At least one media ID is required'),
+  action: z.enum(["delete", "move", "tag", "untag"]),
+  mediaIds: z.array(z.string()).min(1, "At least one media ID is required"),
   folder: z.string().optional(),
   tags: z.array(z.string()).optional(),
-  tenantId: z.string().min(1, 'Tenant ID is required'),
+  tenantId: z.string().min(1, "Tenant ID is required"),
 });
 
 // Helper function to determine media type from MIME type
-function getMediaType(mimeType: string): 'image' | 'video' | 'audio' | 'document' {
-  if (mimeType.startsWith('image/')) return 'image';
-  if (mimeType.startsWith('video/')) return 'video';
-  if (mimeType.startsWith('audio/')) return 'audio';
-  return 'document';
+function getMediaType(
+  mimeType: string,
+): "image" | "video" | "audio" | "document" {
+  if (mimeType.startsWith("image/")) return "image";
+  if (mimeType.startsWith("video/")) return "video";
+  if (mimeType.startsWith("audio/")) return "audio";
+  return "document";
 }
 
 // GET /api/cms/media - List media files
@@ -58,17 +65,17 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
 
-    const where: unknown = {
+    const where: Record<string, unknown> = {
       tenantId: query.tenantId,
     };
 
     // Search functionality
     if (query.search) {
       where.OR = [
-        { filename: { contains: query.search, mode: 'insensitive' } },
-        { originalName: { contains: query.search, mode: 'insensitive' } },
-        { alt: { contains: query.search, mode: 'insensitive' } },
-        { caption: { contains: query.search, mode: 'insensitive' } },
+        { filename: { contains: query.search, mode: "insensitive" } },
+        { originalName: { contains: query.search, mode: "insensitive" } },
+        { alt: { contains: query.search, mode: "insensitive" } },
+        { caption: { contains: query.search, mode: "insensitive" } },
         { tags: { hasSome: [query.search] } },
       ];
     }
@@ -76,16 +83,16 @@ export async function GET(request: NextRequest) {
     // Filter by media type
     if (query.type) {
       const mimeTypePrefix = {
-        image: 'image/',
-        video: 'video/',
-        audio: 'audio/',
-        document: ['application/', 'text/'],
+        image: "image/",
+        video: "video/",
+        audio: "audio/",
+        document: ["application/", "text/"],
       };
 
-      if (query.type === 'document') {
+      if (query.type === "document") {
         where.OR = [
-          { mimeType: { startsWith: 'application/' } },
-          { mimeType: { startsWith: 'text/' } },
+          { mimeType: { startsWith: "application/" } },
+          { mimeType: { startsWith: "text/" } },
         ];
       } else {
         where.mimeType = { startsWith: mimeTypePrefix[query.type] };
@@ -99,7 +106,7 @@ export async function GET(request: NextRequest) {
 
     // Filter by tags
     if (query.tags) {
-      const tagList = query.tags.split(',').map(tag => tag.trim());
+      const tagList = query.tags.split(",").map((tag) => tag.trim());
       where.tags = { hasSome: tagList };
     }
 
@@ -125,7 +132,7 @@ export async function GET(request: NextRequest) {
           createdAt: true,
           updatedAt: true,
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         skip: (query.page - 1) * query.limit,
         take: query.limit,
       }),
@@ -133,7 +140,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Add computed media type
-    const mediaWithType = media.map(item => ({
+    const mediaWithType = media.map((item) => ({
       ...item,
       type: getMediaType(item.mimeType),
     }));
@@ -151,18 +158,22 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Media GET error:', error);
-    
+    console.error("Media GET error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid query parameters', details: error.issues },
-        { status: 400 }
+        {
+          success: false,
+          error: "Invalid query parameters",
+          details: error.issues,
+        },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+      { success: false, error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -177,27 +188,38 @@ export async function POST(request: NextRequest) {
     const maxSize = 50 * 1024 * 1024; // 50MB
     if (data.size > maxSize) {
       return NextResponse.json(
-        { success: false, error: 'File size exceeds maximum limit (50MB)' },
-        { status: 413 }
+        { success: false, error: "File size exceeds maximum limit (50MB)" },
+        { status: 413 },
       );
     }
 
     // Check MIME type allowlist
     const allowedMimeTypes = [
       // Images
-      'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
+      "image/jpeg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+      "image/svg+xml",
       // Videos
-      'video/mp4', 'video/webm', 'video/ogg',
+      "video/mp4",
+      "video/webm",
+      "video/ogg",
       // Audio
-      'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/mpeg',
+      "audio/mp3",
+      "audio/wav",
+      "audio/ogg",
+      "audio/mpeg",
       // Documents
-      'application/pdf', 'text/plain', 'application/json',
+      "application/pdf",
+      "text/plain",
+      "application/json",
     ];
 
     if (!allowedMimeTypes.includes(data.mimeType)) {
       return NextResponse.json(
-        { success: false, error: 'File type not allowed' },
-        { status: 415 }
+        { success: false, error: "File type not allowed" },
+        { status: 415 },
       );
     }
 
@@ -239,21 +261,25 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { success: true, data: mediaWithType },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
-    console.error('Media POST error:', error);
-    
+    console.error("Media POST error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.issues },
-        { status: 400 }
+        {
+          success: false,
+          error: "Invalid request data",
+          details: error.issues,
+        },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+      { success: false, error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -275,15 +301,18 @@ export async function PUT(request: NextRequest) {
 
     if (mediaItems.length !== data.mediaIds.length) {
       return NextResponse.json(
-        { success: false, error: 'Some media items not found or not accessible' },
-        { status: 404 }
+        {
+          success: false,
+          error: "Some media items not found or not accessible",
+        },
+        { status: 404 },
       );
     }
 
     let result;
 
     switch (data.action) {
-      case 'delete':
+      case "delete":
         result = await db.media.deleteMany({
           where: {
             id: { in: data.mediaIds },
@@ -292,11 +321,11 @@ export async function PUT(request: NextRequest) {
         });
         break;
 
-      case 'move':
-        if (!data.folder && data.folder !== '') {
+      case "move":
+        if (!data.folder && data.folder !== "") {
           return NextResponse.json(
-            { success: false, error: 'Folder is required for move action' },
-            { status: 400 }
+            { success: false, error: "Folder is required for move action" },
+            { status: 400 },
           );
         }
         result = await db.media.updateMany({
@@ -308,11 +337,11 @@ export async function PUT(request: NextRequest) {
         });
         break;
 
-      case 'tag':
+      case "tag":
         if (!data.tags || data.tags.length === 0) {
           return NextResponse.json(
-            { success: false, error: 'Tags are required for tag action' },
-            { status: 400 }
+            { success: false, error: "Tags are required for tag action" },
+            { status: 400 },
           );
         }
         // Add tags to existing tags
@@ -333,11 +362,11 @@ export async function PUT(request: NextRequest) {
         result = { count: data.mediaIds.length };
         break;
 
-      case 'untag':
+      case "untag":
         if (!data.tags || data.tags.length === 0) {
           return NextResponse.json(
-            { success: false, error: 'Tags are required for untag action' },
-            { status: 400 }
+            { success: false, error: "Tags are required for untag action" },
+            { status: 400 },
           );
         }
         // Remove tags from existing tags
@@ -347,8 +376,12 @@ export async function PUT(request: NextRequest) {
             select: { tags: true },
           });
           if (media) {
-            const existingTags: string[] = media.tags ? JSON.parse(media.tags) : [];
-            const newTags = existingTags.filter((tag: string) => !data.tags!.includes(tag));
+            const existingTags: string[] = media.tags
+              ? JSON.parse(media.tags)
+              : [];
+            const newTags = existingTags.filter(
+              (tag: string) => !data.tags!.includes(tag),
+            );
             await db.media.update({
               where: { id: mediaId },
               data: { tags: JSON.stringify(newTags) },
@@ -360,8 +393,8 @@ export async function PUT(request: NextRequest) {
 
       default:
         return NextResponse.json(
-          { success: false, error: 'Invalid action' },
-          { status: 400 }
+          { success: false, error: "Invalid action" },
+          { status: 400 },
         );
     }
 
@@ -371,18 +404,22 @@ export async function PUT(request: NextRequest) {
       data: { affected: result.count },
     });
   } catch (error) {
-    console.error('Media PUT error:', error);
-    
+    console.error("Media PUT error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.issues },
-        { status: 400 }
+        {
+          success: false,
+          error: "Invalid request data",
+          details: error.issues,
+        },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
+      { success: false, error: "Internal server error" },
+      { status: 500 },
     );
   }
 }

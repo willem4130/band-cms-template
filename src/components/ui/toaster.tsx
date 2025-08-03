@@ -3,58 +3,58 @@
  * Production-ready toast component with proper animations
  */
 
-'use client';
+"use client";
 
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-provider';
-import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useCMS, Notification } from "@/contexts/cms-provider";
+import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const toastVariants = {
-  hidden: { 
-    opacity: 0, 
-    x: 100, 
-    scale: 0.8 
+  hidden: {
+    opacity: 0,
+    x: 100,
+    scale: 0.8,
   },
-  visible: { 
-    opacity: 1, 
-    x: 0, 
+  visible: {
+    opacity: 1,
+    x: 0,
     scale: 1,
     transition: {
       type: "spring" as const,
       stiffness: 300,
-      damping: 30
-    }
+      damping: 30,
+    },
   },
-  exit: { 
-    opacity: 0, 
-    x: 100, 
+  exit: {
+    opacity: 0,
+    x: 100,
     scale: 0.8,
     transition: {
-      duration: 0.2
-    }
-  }
+      duration: 0.2,
+    },
+  },
 };
 
 const iconMap = {
   success: CheckCircle,
   error: AlertCircle,
   warning: AlertTriangle,
-  info: Info
+  info: Info,
 };
 
 const colorMap = {
-  success: 'border-green-500/50 bg-green-500/10 text-green-400',
-  error: 'border-red-500/50 bg-red-500/10 text-red-400',
-  warning: 'border-yellow-500/50 bg-yellow-500/10 text-yellow-400',
-  info: 'border-blue-500/50 bg-blue-500/10 text-blue-400'
+  success: "border-green-500/50 bg-green-500/10 text-green-400",
+  error: "border-red-500/50 bg-red-500/10 text-red-400",
+  warning: "border-yellow-500/50 bg-yellow-500/10 text-yellow-400",
+  info: "border-blue-500/50 bg-blue-500/10 text-blue-400",
 };
 
 interface ToastProps {
   notification: {
     id: string;
-    type: 'success' | 'error' | 'warning' | 'info';
+    type: "success" | "error" | "warning" | "info";
     title: string;
     message: string;
     timestamp: Date;
@@ -64,7 +64,7 @@ interface ToastProps {
 
 function Toast({ notification, onRemove }: ToastProps) {
   const Icon = iconMap[notification.type];
-  
+
   React.useEffect(() => {
     const timer = setTimeout(() => {
       onRemove(notification.id);
@@ -81,7 +81,7 @@ function Toast({ notification, onRemove }: ToastProps) {
       exit="exit"
       className={cn(
         "relative w-full max-w-sm p-4 rounded-lg border backdrop-blur-sm shadow-lg",
-        colorMap[notification.type]
+        colorMap[notification.type],
       )}
     >
       <div className="flex items-start space-x-3">
@@ -107,7 +107,7 @@ export function Toaster() {
   return (
     <div className="fixed top-4 right-4 z-[9999] space-y-2 pointer-events-none">
       <AnimatePresence mode="popLayout">
-        {state.notifications.map((notification: unknown) => (
+        {state.notifications.map((notification: Notification) => (
           <div key={notification.id} className="pointer-events-auto">
             <Toast
               notification={notification}

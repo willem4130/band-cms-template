@@ -3,115 +3,122 @@
  * Complete color management with palettes, gradients, and accessibility
  */
 
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Palette,
-  Pipette,
-  Copy,
-  Check,
-  Star,
-  Zap,
-  Eye,
-  EyeOff,
-  RefreshCw,
-  Plus,
-  Minus,
-  Settings,
-  Save,
-  Download,
-  Upload,
-  Grid,
-  List,
-  Shuffle,
-  Lock,
-  Unlock,
-  Sun,
-  Moon,
-  Contrast,
-  Accessibility
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Slider } from '@/components/ui/slider';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useCMS } from '@/contexts/cms-provider';
+import React, { useState, useCallback } from "react";
+import { motion } from "framer-motion";
+import { Palette, Copy, Check, Grid, List, Accessibility } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useCMS } from "@/contexts/cms-provider";
 
 // Color palette presets optimized for music industry
 const musicColorPalettes = [
   {
-    id: 'neon-voltage',
-    name: 'Neon Voltage',
-    description: 'Electric blues and oranges for electronic music',
-    category: 'electronic',
-    colors: ['#FF6B35', '#F7931E', '#FFD23F', '#06FFA5', '#118AB2', '#073B4C'],
-    gradient: 'linear-gradient(135deg, #FF6B35 0%, #118AB2 100%)',
-    textColors: { light: '#FFFFFF', dark: '#073B4C' }
+    id: "neon-voltage",
+    name: "Neon Voltage",
+    description: "Electric blues and oranges for electronic music",
+    category: "electronic",
+    colors: ["#FF6B35", "#F7931E", "#FFD23F", "#06FFA5", "#118AB2", "#073B4C"],
+    gradient: "linear-gradient(135deg, #FF6B35 0%, #118AB2 100%)",
+    textColors: { light: "#FFFFFF", dark: "#073B4C" },
   },
   {
-    id: 'rock-rebellion',
-    name: 'Rock Rebellion',
-    description: 'Bold reds and blacks for rock bands',
-    category: 'rock',
-    colors: ['#DC2626', '#991B1B', '#7F1D1D', '#1F2937', '#111827', '#FFFFFF'],
-    gradient: 'linear-gradient(135deg, #DC2626 0%, #111827 100%)',
-    textColors: { light: '#FFFFFF', dark: '#111827' }
+    id: "rock-rebellion",
+    name: "Rock Rebellion",
+    description: "Bold reds and blacks for rock bands",
+    category: "rock",
+    colors: ["#DC2626", "#991B1B", "#7F1D1D", "#1F2937", "#111827", "#FFFFFF"],
+    gradient: "linear-gradient(135deg, #DC2626 0%, #111827 100%)",
+    textColors: { light: "#FFFFFF", dark: "#111827" },
   },
   {
-    id: 'indie-dreams',
-    name: 'Indie Dreams',
-    description: 'Soft pastels and earth tones for indie artists',
-    category: 'indie',
-    colors: ['#F59E0B', '#D97706', '#92400E', '#065F46', '#047857', '#10B981'],
-    gradient: 'linear-gradient(135deg, #F59E0B 0%, #10B981 100%)',
-    textColors: { light: '#FFFFFF', dark: '#065F46' }
+    id: "indie-dreams",
+    name: "Indie Dreams",
+    description: "Soft pastels and earth tones for indie artists",
+    category: "indie",
+    colors: ["#F59E0B", "#D97706", "#92400E", "#065F46", "#047857", "#10B981"],
+    gradient: "linear-gradient(135deg, #F59E0B 0%, #10B981 100%)",
+    textColors: { light: "#FFFFFF", dark: "#065F46" },
   },
   {
-    id: 'classical-elegance',
-    name: 'Classical Elegance',
-    description: 'Sophisticated golds and deep blues',
-    category: 'classical',
-    colors: ['#FBBF24', '#F59E0B', '#D97706', '#1E40AF', '#1D4ED8', '#2563EB'],
-    gradient: 'linear-gradient(135deg, #FBBF24 0%, #1E40AF 100%)',
-    textColors: { light: '#FFFFFF', dark: '#1E40AF' }
+    id: "classical-elegance",
+    name: "Classical Elegance",
+    description: "Sophisticated golds and deep blues",
+    category: "classical",
+    colors: ["#FBBF24", "#F59E0B", "#D97706", "#1E40AF", "#1D4ED8", "#2563EB"],
+    gradient: "linear-gradient(135deg, #FBBF24 0%, #1E40AF 100%)",
+    textColors: { light: "#FFFFFF", dark: "#1E40AF" },
   },
   {
-    id: 'jazz-noir',
-    name: 'Jazz Noir',
-    description: 'Moody purples and gold accents',
-    category: 'jazz',
-    colors: ['#7C2D12', '#A21CAF', '#6B21A8', '#581C87', '#FCD34D', '#F59E0B'],
-    gradient: 'linear-gradient(135deg, #A21CAF 0%, #FCD34D 100%)',
-    textColors: { light: '#FFFFFF', dark: '#581C87' }
+    id: "jazz-noir",
+    name: "Jazz Noir",
+    description: "Moody purples and gold accents",
+    category: "jazz",
+    colors: ["#7C2D12", "#A21CAF", "#6B21A8", "#581C87", "#FCD34D", "#F59E0B"],
+    gradient: "linear-gradient(135deg, #A21CAF 0%, #FCD34D 100%)",
+    textColors: { light: "#FFFFFF", dark: "#581C87" },
   },
   {
-    id: 'hip-hop-gold',
-    name: 'Hip Hop Gold',
-    description: 'Bold golds and deep blacks',
-    category: 'hiphop',
-    colors: ['#FBBF24', '#F59E0B', '#D97706', '#000000', '#1F2937', '#374151'],
-    gradient: 'linear-gradient(135deg, #FBBF24 0%, #000000 100%)',
-    textColors: { light: '#FFFFFF', dark: '#000000' }
-  }
+    id: "hip-hop-gold",
+    name: "Hip Hop Gold",
+    description: "Bold golds and deep blacks",
+    category: "hiphop",
+    colors: ["#FBBF24", "#F59E0B", "#D97706", "#000000", "#1F2937", "#374151"],
+    gradient: "linear-gradient(135deg, #FBBF24 0%, #000000 100%)",
+    textColors: { light: "#FFFFFF", dark: "#000000" },
+  },
 ];
 
 // Color harmony rules
 const colorHarmonies = [
-  { id: 'complementary', name: 'Complementary', description: 'Colors opposite on the color wheel' },
-  { id: 'analogous', name: 'Analogous', description: 'Colors next to each other on the color wheel' },
-  { id: 'triadic', name: 'Triadic', description: 'Three colors evenly spaced on the color wheel' },
-  { id: 'split-complementary', name: 'Split Complementary', description: 'Base color plus two adjacent to its complement' },
-  { id: 'tetradic', name: 'Tetradic', description: 'Four colors arranged in two complementary pairs' },
-  { id: 'monochromatic', name: 'Monochromatic', description: 'Different shades of a single color' }
+  {
+    id: "complementary",
+    name: "Complementary",
+    description: "Colors opposite on the color wheel",
+  },
+  {
+    id: "analogous",
+    name: "Analogous",
+    description: "Colors next to each other on the color wheel",
+  },
+  {
+    id: "triadic",
+    name: "Triadic",
+    description: "Three colors evenly spaced on the color wheel",
+  },
+  {
+    id: "split-complementary",
+    name: "Split Complementary",
+    description: "Base color plus two adjacent to its complement",
+  },
+  {
+    id: "tetradic",
+    name: "Tetradic",
+    description: "Four colors arranged in two complementary pairs",
+  },
+  {
+    id: "monochromatic",
+    name: "Monochromatic",
+    description: "Different shades of a single color",
+  },
 ];
 
 interface ColorPickerProps {
-  onColorSelect?: (color: string, type: 'primary' | 'secondary' | 'accent') => void;
-  selectedColors?: { primary?: string; secondary?: string; accent?: string };
+  onColorSelect?: (
+    color: string,
+    type: "primary" | "secondary" | "accent",
+  ) => void;
   className?: string;
 }
 
@@ -125,49 +132,63 @@ interface ColorPalette {
   textColors: { light: string; dark: string };
 }
 
-export function ColorPicker({ onColorSelect, selectedColors, className = "" }: ColorPickerProps) {
+export function ColorPicker({
+  onColorSelect,
+  className = "",
+}: ColorPickerProps) {
   const { actions } = useCMS();
-  
-  const [palettes, setPalettes] = useState<ColorPalette[]>(musicColorPalettes);
-  const [selectedPalette, setSelectedPalette] = useState<ColorPalette | null>(null);
-  const [customColor, setCustomColor] = useState('#FF6B35');
-  const [colorFormat, setColorFormat] = useState<'hex' | 'rgb' | 'hsl'>('hex');
+
+  const [palettes] = useState<ColorPalette[]>(musicColorPalettes);
+  const [selectedPalette, setSelectedPalette] = useState<ColorPalette | null>(
+    null,
+  );
+  const [customColor, setCustomColor] = useState("#FF6B35");
+  const [colorFormat, setColorFormat] = useState<"hex" | "rgb" | "hsl">("hex");
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [copiedColor, setCopiedColor] = useState<string | null>(null);
-  const [savedPalettes, setSavedPalettes] = useState<ColorPalette[]>([]);
-  const [activeTab, setActiveTab] = useState('presets');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [activeTab, setActiveTab] = useState("presets");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Color manipulation functions
   const hexToRgb = useCallback((hex: string) => {
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result ? {
-      r: parseInt(result[1], 16),
-      g: parseInt(result[2], 16),
-      b: parseInt(result[3], 16)
-    } : null;
+    return result
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16),
+        }
+      : null;
   }, []);
 
   const rgbToHsl = useCallback((r: number, g: number, b: number) => {
     r /= 255;
     g /= 255;
     b /= 255;
-    
+
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
-    let h, s, l = (max + min) / 2;
+    let h, s;
+    const l = (max + min) / 2;
 
     if (max === min) {
       h = s = 0;
     } else {
       const d = max - min;
       s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      
+
       switch (max) {
-        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-        case g: h = (b - r) / d + 2; break;
-        case b: h = (r - g) / d + 4; break;
-        default: h = 0;
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+        default:
+          h = 0;
       }
       h /= 6;
     }
@@ -175,119 +196,139 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
     return {
       h: Math.round(h * 360),
       s: Math.round(s * 100),
-      l: Math.round(l * 100)
+      l: Math.round(l * 100),
     };
   }, []);
 
-  const formatColor = useCallback((hex: string) => {
-    switch (colorFormat) {
-      case 'rgb':
-        const rgb = hexToRgb(hex);
-        return rgb ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : hex;
-      case 'hsl':
-        const rgbColor = hexToRgb(hex);
-        if (rgbColor) {
-          const hsl = rgbToHsl(rgbColor.r, rgbColor.g, rgbColor.b);
-          return `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
-        }
-        return hex;
-      default:
-        return hex;
-    }
-  }, [colorFormat, hexToRgb, rgbToHsl]);
+  const formatColor = useCallback(
+    (hex: string) => {
+      switch (colorFormat) {
+        case "rgb":
+          const rgb = hexToRgb(hex);
+          return rgb ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : hex;
+        case "hsl":
+          const rgbColor = hexToRgb(hex);
+          if (rgbColor) {
+            const hsl = rgbToHsl(rgbColor.r, rgbColor.g, rgbColor.b);
+            return `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+          }
+          return hex;
+        default:
+          return hex;
+      }
+    },
+    [colorFormat, hexToRgb, rgbToHsl],
+  );
 
   // Calculate color contrast ratio
-  const getContrastRatio = useCallback((color1: string, color2: string) => {
-    const getLuminance = (hex: string) => {
-      const rgb = hexToRgb(hex);
-      if (!rgb) return 0;
-      
-      const [r, g, b] = [rgb.r, rgb.g, rgb.b].map(c => {
-        c = c / 255;
-        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-      });
-      
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
+  const getContrastRatio = useCallback(
+    (color1: string, color2: string) => {
+      const getLuminance = (hex: string) => {
+        const rgb = hexToRgb(hex);
+        if (!rgb) return 0;
 
-    const lum1 = getLuminance(color1);
-    const lum2 = getLuminance(color2);
-    const brightest = Math.max(lum1, lum2);
-    const darkest = Math.min(lum1, lum2);
-    
-    return (brightest + 0.05) / (darkest + 0.05);
-  }, [hexToRgb]);
+        const [r, g, b] = [rgb.r, rgb.g, rgb.b].map((c) => {
+          const normalized = c / 255;
+          return normalized <= 0.03928
+            ? normalized / 12.92
+            : Math.pow((normalized + 0.055) / 1.055, 2.4);
+        });
+
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+
+      const lum1 = getLuminance(color1);
+      const lum2 = getLuminance(color2);
+      const brightest = Math.max(lum1, lum2);
+      const darkest = Math.min(lum1, lum2);
+
+      return (brightest + 0.05) / (darkest + 0.05);
+    },
+    [hexToRgb],
+  );
 
   // Copy color to clipboard
-  const copyColor = useCallback(async (color: string) => {
-    try {
-      await navigator.clipboard.writeText(formatColor(color));
-      setCopiedColor(color);
-      setTimeout(() => setCopiedColor(null), 2000);
-      
-      actions.addNotification({
-        type: 'success',
-        title: 'Color Copied',
-        message: `${formatColor(color)} copied to clipboard.`,
-      });
-    } catch (error) {
-      actions.addNotification({
-        type: 'error',
-        title: 'Copy Failed',
-        message: 'Failed to copy color to clipboard.',
-      });
-    }
-  }, [formatColor, actions]);
+  const copyColor = useCallback(
+    async (color: string) => {
+      try {
+        await navigator.clipboard.writeText(formatColor(color));
+        setCopiedColor(color);
+        setTimeout(() => setCopiedColor(null), 2000);
+
+        actions.addNotification({
+          type: "success",
+          title: "Color Copied",
+          message: `${formatColor(color)} copied to clipboard.`,
+        });
+      } catch {
+        actions.addNotification({
+          type: "error",
+          title: "Copy Failed",
+          message: "Failed to copy color to clipboard.",
+        });
+      }
+    },
+    [formatColor, actions],
+  );
 
   // Handle palette selection
   const handlePaletteSelect = (palette: ColorPalette) => {
     setSelectedPalette(palette);
-    
+
     // Auto-assign colors to primary, secondary, accent
     if (onColorSelect) {
-      onColorSelect(palette.colors[0], 'primary');
-      onColorSelect(palette.colors[2], 'secondary');
-      onColorSelect(palette.colors[4], 'accent');
+      onColorSelect(palette.colors[0], "primary");
+      onColorSelect(palette.colors[2], "secondary");
+      onColorSelect(palette.colors[4], "accent");
     }
-    
+
     actions.addNotification({
-      type: 'success',
-      title: 'Palette Applied',
+      type: "success",
+      title: "Palette Applied",
       message: `${palette.name} palette has been applied to your design.`,
     });
   };
 
   // Generate color harmonies
-  const generateHarmony = useCallback((baseColor: string, harmonyType: string) => {
-    // This would implement actual color harmony algorithms
-    // For demo purposes, we'll return some sample colors
-    const baseRgb = hexToRgb(baseColor);
-    if (!baseRgb) return [baseColor];
+  const generateHarmony = useCallback(
+    (baseColor: string, harmonyType: string) => {
+      // This would implement actual color harmony algorithms
+      // For demo purposes, we'll return some sample colors
+      const baseRgb = hexToRgb(baseColor);
+      if (!baseRgb) return [baseColor];
 
-    const baseHsl = rgbToHsl(baseRgb.r, baseRgb.g, baseRgb.b);
-    
-    switch (harmonyType) {
-      case 'complementary':
-        return [baseColor, `hsl(${(baseHsl.h + 180) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`];
-      case 'analogous':
-        return [
-          baseColor,
-          `hsl(${(baseHsl.h + 30) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`,
-          `hsl(${(baseHsl.h - 30 + 360) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`
-        ];
-      case 'triadic':
-        return [
-          baseColor,
-          `hsl(${(baseHsl.h + 120) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`,
-          `hsl(${(baseHsl.h + 240) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`
-        ];
-      default:
-        return [baseColor];
-    }
-  }, [hexToRgb, rgbToHsl]);
+      const baseHsl = rgbToHsl(baseRgb.r, baseRgb.g, baseRgb.b);
+
+      switch (harmonyType) {
+        case "complementary":
+          return [
+            baseColor,
+            `hsl(${(baseHsl.h + 180) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`,
+          ];
+        case "analogous":
+          return [
+            baseColor,
+            `hsl(${(baseHsl.h + 30) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`,
+            `hsl(${(baseHsl.h - 30 + 360) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`,
+          ];
+        case "triadic":
+          return [
+            baseColor,
+            `hsl(${(baseHsl.h + 120) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`,
+            `hsl(${(baseHsl.h + 240) % 360}, ${baseHsl.s}%, ${baseHsl.l}%)`,
+          ];
+        default:
+          return [baseColor];
+      }
+    },
+    [hexToRgb, rgbToHsl],
+  );
 
   return (
-    <div className={`h-full flex flex-col bg-gray-950 ${className}`} data-testid="color-picker">
+    <div
+      className={`h-full flex flex-col bg-gray-950 ${className}`}
+      data-testid="color-picker"
+    >
       {/* Header */}
       <div className="flex-shrink-0 p-6 border-b border-gray-800">
         <div className="flex items-center justify-between mb-4">
@@ -301,7 +342,7 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
             </Badge>
             <Button
               onClick={() => setShowAccessibility(!showAccessibility)}
-              variant={showAccessibility ? 'default' : 'ghost'}
+              variant={showAccessibility ? "default" : "ghost"}
               size="sm"
             >
               <Accessibility className="w-4 h-4" />
@@ -315,7 +356,9 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
             <span className="text-sm text-gray-400">Format:</span>
             <select
               value={colorFormat}
-              onChange={(e) => setColorFormat(e.target.value as unknown)}
+              onChange={(e) =>
+                setColorFormat(e.target.value as "hex" | "rgb" | "hsl")
+              }
               className="px-3 py-1 bg-gray-900 border border-gray-700 rounded-md text-white text-sm"
             >
               <option value="hex">HEX</option>
@@ -326,16 +369,16 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
 
           <div className="flex rounded-md overflow-hidden border border-gray-700">
             <Button
-              onClick={() => setViewMode('grid')}
-              variant={viewMode === 'grid' ? 'default' : 'ghost'}
+              onClick={() => setViewMode("grid")}
+              variant={viewMode === "grid" ? "default" : "ghost"}
               size="sm"
               className="rounded-none"
             >
               <Grid className="w-4 h-4" />
             </Button>
             <Button
-              onClick={() => setViewMode('list')}
-              variant={viewMode === 'list' ? 'default' : 'ghost'}
+              onClick={() => setViewMode("list")}
+              variant={viewMode === "list" ? "default" : "ghost"}
               size="sm"
               className="rounded-none"
             >
@@ -346,7 +389,11 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
       </div>
 
       {/* Color Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="flex-1 flex flex-col"
+      >
         <TabsList className="grid w-full grid-cols-4 bg-gray-800 m-6 mb-0">
           <TabsTrigger value="presets">Presets</TabsTrigger>
           <TabsTrigger value="custom">Custom</TabsTrigger>
@@ -356,7 +403,7 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
 
         {/* Presets Tab */}
         <TabsContent value="presets" className="flex-1 overflow-auto p-6">
-          {viewMode === 'grid' ? (
+          {viewMode === "grid" ? (
             <div className="grid grid-cols-1 gap-6">
               {palettes.map((palette) => (
                 <PaletteCard
@@ -366,7 +413,6 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
                   onSelect={() => handlePaletteSelect(palette)}
                   onCopyColor={copyColor}
                   copiedColor={copiedColor}
-                  formatColor={formatColor}
                   showAccessibility={showAccessibility}
                   getContrastRatio={getContrastRatio}
                 />
@@ -401,15 +447,16 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center space-x-4">
-                  <div 
+                  <div
                     className="w-16 h-16 rounded-lg border-2 border-gray-700 cursor-pointer"
                     style={{ backgroundColor: customColor }}
                     onClick={() => {
                       // In a real implementation, this would open a color picker
                       actions.addNotification({
-                        type: 'info',
-                        title: 'Color Picker',
-                        message: 'Advanced color picker interface would open here.',
+                        type: "info",
+                        title: "Color Picker",
+                        message:
+                          "Advanced color picker interface would open here.",
                       });
                     }}
                   />
@@ -429,17 +476,23 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
                     variant="ghost"
                     size="sm"
                   >
-                    {copiedColor === customColor ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    {copiedColor === customColor ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
                   </Button>
                 </div>
 
                 {/* HSL Sliders */}
                 <div className="space-y-4">
                   <div>
-                    <label className="text-sm font-medium text-white mb-2 block">Hue</label>
+                    <label className="text-sm font-medium text-white mb-2 block">
+                      Hue
+                    </label>
                     <Slider
                       value={[0]}
-                      onValueChange={([value]) => {
+                      onValueChange={() => {
                         // Update hue
                       }}
                       min={0}
@@ -449,10 +502,12 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-white mb-2 block">Saturation</label>
+                    <label className="text-sm font-medium text-white mb-2 block">
+                      Saturation
+                    </label>
                     <Slider
                       value={[100]}
-                      onValueChange={([value]) => {
+                      onValueChange={() => {
                         // Update saturation
                       }}
                       min={0}
@@ -462,10 +517,12 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-white mb-2 block">Lightness</label>
+                    <label className="text-sm font-medium text-white mb-2 block">
+                      Lightness
+                    </label>
                     <Slider
                       value={[50]}
-                      onValueChange={([value]) => {
+                      onValueChange={() => {
                         // Update lightness
                       }}
                       min={0}
@@ -485,19 +542,28 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               {colorHarmonies.map((harmony) => (
-                <Card key={harmony.id} className="bg-gray-900 border-gray-800 cursor-pointer hover:border-gray-700">
+                <Card
+                  key={harmony.id}
+                  className="bg-gray-900 border-gray-800 cursor-pointer hover:border-gray-700"
+                >
                   <CardContent className="p-4">
-                    <h3 className="text-white font-medium mb-2">{harmony.name}</h3>
-                    <p className="text-gray-400 text-sm mb-3">{harmony.description}</p>
+                    <h3 className="text-white font-medium mb-2">
+                      {harmony.name}
+                    </h3>
+                    <p className="text-gray-400 text-sm mb-3">
+                      {harmony.description}
+                    </p>
                     <div className="flex space-x-2">
-                      {generateHarmony(customColor, harmony.id).map((color, index) => (
-                        <div
-                          key={index}
-                          className="w-8 h-8 rounded border border-gray-600"
-                          style={{ backgroundColor: color }}
-                          onClick={() => copyColor(color)}
-                        />
-                      ))}
+                      {generateHarmony(customColor, harmony.id).map(
+                        (color, index) => (
+                          <div
+                            key={index}
+                            className="w-8 h-8 rounded border border-gray-600"
+                            style={{ backgroundColor: color }}
+                            onClick={() => copyColor(color)}
+                          />
+                        ),
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -510,10 +576,15 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
         <TabsContent value="gradients" className="flex-1 overflow-auto p-6">
           <div className="grid grid-cols-1 gap-4">
             {palettes.map((palette) => (
-              <Card key={`gradient-${palette.id}`} className="bg-gray-900 border-gray-800">
+              <Card
+                key={`gradient-${palette.id}`}
+                className="bg-gray-900 border-gray-800"
+              >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-white font-medium">{palette.name} Gradient</h3>
+                    <h3 className="text-white font-medium">
+                      {palette.name} Gradient
+                    </h3>
                     <Button
                       onClick={() => copyColor(palette.gradient)}
                       variant="ghost"
@@ -522,7 +593,7 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
                       <Copy className="w-4 h-4" />
                     </Button>
                   </div>
-                  <div 
+                  <div
                     className="w-full h-16 rounded-lg border border-gray-700"
                     style={{ background: palette.gradient }}
                   />
@@ -546,23 +617,23 @@ function PaletteCard({
   onSelect,
   onCopyColor,
   copiedColor,
-  formatColor,
   showAccessibility,
-  getContrastRatio
+  getContrastRatio,
 }: {
   palette: ColorPalette;
   isSelected: boolean;
   onSelect: () => void;
   onCopyColor: (color: string) => void;
   copiedColor: string | null;
-  formatColor: (color: string) => string;
   showAccessibility: boolean;
   getContrastRatio: (color1: string, color2: string) => number;
 }) {
   return (
     <motion.div
       className={`p-6 bg-gray-900 rounded-lg border cursor-pointer transition-all ${
-        isSelected ? 'border-orange-500 ring-2 ring-orange-500/20' : 'border-gray-800 hover:border-gray-700'
+        isSelected
+          ? "border-orange-500 ring-2 ring-orange-500/20"
+          : "border-gray-800 hover:border-gray-700"
       }`}
       onClick={onSelect}
       whileHover={{ scale: 1.02 }}
@@ -573,7 +644,10 @@ function PaletteCard({
         <div>
           <h3 className="text-white font-semibold text-lg">{palette.name}</h3>
           <p className="text-gray-400 text-sm mt-1">{palette.description}</p>
-          <Badge variant="outline" className="text-xs px-2 py-1 mt-2 text-gray-400 border-gray-600">
+          <Badge
+            variant="outline"
+            className="text-xs px-2 py-1 mt-2 text-gray-400 border-gray-600"
+          >
             {palette.category}
           </Badge>
         </div>
@@ -607,7 +681,7 @@ function PaletteCard({
       </div>
 
       {/* Gradient Preview */}
-      <div 
+      <div
         className="w-full h-8 rounded-lg border border-gray-700 mb-4"
         style={{ background: palette.gradient }}
       />
@@ -620,13 +694,23 @@ function PaletteCard({
             <div className="bg-gray-800 p-2 rounded">
               <div className="text-gray-300">AA Normal</div>
               <div className="text-green-400">
-                {getContrastRatio(palette.colors[0], palette.textColors.light) >= 4.5 ? '✓' : '✗'}
+                {getContrastRatio(
+                  palette.colors[0],
+                  palette.textColors.light,
+                ) >= 4.5
+                  ? "✓"
+                  : "✗"}
               </div>
             </div>
             <div className="bg-gray-800 p-2 rounded">
               <div className="text-gray-300">AAA Normal</div>
               <div className="text-green-400">
-                {getContrastRatio(palette.colors[0], palette.textColors.light) >= 7 ? '✓' : '✗'}
+                {getContrastRatio(
+                  palette.colors[0],
+                  palette.textColors.light,
+                ) >= 7
+                  ? "✓"
+                  : "✗"}
               </div>
             </div>
           </div>
@@ -642,8 +726,6 @@ function PaletteListItem({
   isSelected,
   onSelect,
   onCopyColor,
-  copiedColor,
-  formatColor
 }: {
   palette: ColorPalette;
   isSelected: boolean;
@@ -655,7 +737,9 @@ function PaletteListItem({
   return (
     <motion.div
       className={`flex items-center p-4 bg-gray-900 rounded-lg border cursor-pointer transition-all ${
-        isSelected ? 'border-orange-500 ring-2 ring-orange-500/20' : 'border-gray-800 hover:border-gray-700'
+        isSelected
+          ? "border-orange-500 ring-2 ring-orange-500/20"
+          : "border-gray-800 hover:border-gray-700"
       }`}
       onClick={onSelect}
       whileHover={{ scale: 1.01 }}
@@ -676,16 +760,19 @@ function PaletteListItem({
             />
           ))}
         </div>
-        
+
         <div className="flex-1">
           <h3 className="text-white font-medium">{palette.name}</h3>
           <p className="text-gray-400 text-sm">{palette.description}</p>
         </div>
-        
-        <Badge variant="outline" className="text-xs text-gray-400 border-gray-600">
+
+        <Badge
+          variant="outline"
+          className="text-xs text-gray-400 border-gray-600"
+        >
           {palette.category}
         </Badge>
-        
+
         {isSelected && <Check className="w-5 h-5 text-orange-400" />}
       </div>
     </motion.div>
