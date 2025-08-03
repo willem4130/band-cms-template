@@ -63,7 +63,7 @@ export class DataMigrationService {
       }
 
       // Start transaction
-      const result = await this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx: PrismaClient) => {
         // Create or get tenant
         let tenant = existingTenant;
         if (!tenant) {

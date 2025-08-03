@@ -95,7 +95,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     // Check filesystem access
     try {
-      const fs = require('fs');
+      const fs = await import('fs');
       const tempFile = '/tmp/health-check-' + Date.now();
       fs.writeFileSync(tempFile, 'health check');
       fs.unlinkSync(tempFile);

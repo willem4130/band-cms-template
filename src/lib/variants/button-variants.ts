@@ -141,7 +141,7 @@ export const buttonVariants = cva(
       {
         genre: "classical",
         style: "classicalRefined",
-        effects: "subtle",
+        effects: "shadow",
         class: "hover:tracking-widest transition-all duration-700"
       },
 

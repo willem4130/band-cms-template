@@ -12,7 +12,7 @@ const trackingSchema = z.object({
   tenantId: z.string().min(1, 'Tenant ID is required'),
   page: z.string().optional(),
   event: z.enum(['page_view', 'session_start', 'session_end']).default('page_view'),
-  data: z.record(z.any()).optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
   referrer: z.string().optional(),
   device: z.string().optional(),
   browser: z.string().optional(),
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
         tenantId_date_page: {
           tenantId: data.tenantId,
           date: today,
-          page: data.page || null,
+          page: data.page ?? '',
         },
       },
     });
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
           // logic to track unique visitors and sessions
           uniqueVisitors: { increment: 1 },
           sessions: { increment: data.event === 'session_start' ? 1 : 0 },
-          data: data.data ? { ...existingRecord.data as any, ...data.data } : existingRecord.data,
+          data: data.data ? { ...(existingRecord.data as any || {}), ...data.data } : existingRecord.data,
         },
       });
 
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
         data: {
           tenantId: data.tenantId,
           date: today,
-          page: data.page || null,
+          page: data.page ?? '',
           pageViews: 1,
           uniqueVisitors: 1,
           sessions: data.event === 'session_start' ? 1 : 0,
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
           device: data.device,
           browser: data.browser,
           country: data.country,
-          data: data.data || {},
+          data: data.data as any || {},
         },
       });
 
@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.errors },
+        { success: false, error: 'Invalid request data', details: error.issues },
         { status: 400 }
       );
     }
@@ -142,7 +142,7 @@ export async function GET(request: NextRequest) {
     const startDate = new Date(query.startDate);
     const endDate = new Date(query.endDate);
 
-    const where: any = {
+    const where: Record<string, unknown> = {
       tenantId: query.tenantId,
       date: {
         gte: startDate,
@@ -315,7 +315,7 @@ export async function GET(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid query parameters', details: error.errors },
+        { success: false, error: 'Invalid query parameters', details: error.issues },
         { status: 400 }
       );
     }

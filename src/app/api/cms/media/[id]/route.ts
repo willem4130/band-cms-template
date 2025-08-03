@@ -34,12 +34,13 @@ function getMediaType(mimeType: string): 'image' | 'video' | 'audio' | 'document
 // GET /api/cms/media/[id] - Get single media item
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
 
     const media = await db.media.findFirst({
       where: {
@@ -96,7 +97,7 @@ export async function GET(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.errors },
+        { success: false, error: 'Invalid parameters', details: error.issues },
         { status: 400 }
       );
     }
@@ -111,12 +112,13 @@ export async function GET(
 // PUT /api/cms/media/[id] - Update media metadata
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
     const body = await request.json();
     const data = updateMediaSchema.parse(body);
 
@@ -135,10 +137,16 @@ export async function PUT(
       );
     }
 
+    // Prepare data for Prisma (convert tags array to JSON string)
+    const updateData = {
+      ...data,
+      tags: data.tags ? JSON.stringify(data.tags) : undefined,
+    };
+
     // Update the media metadata
     const media = await db.media.update({
       where: { id },
-      data,
+      data: updateData,
       select: {
         id: true,
         filename: true,
@@ -175,7 +183,7 @@ export async function PUT(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.errors },
+        { success: false, error: 'Invalid request data', details: error.issues },
         { status: 400 }
       );
     }
@@ -190,12 +198,13 @@ export async function PUT(
 // DELETE /api/cms/media/[id] - Delete media item
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
 
     // Check if media exists and belongs to tenant
     const existingMedia = await db.media.findFirst({
@@ -243,7 +252,7 @@ export async function DELETE(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.errors },
+        { success: false, error: 'Invalid parameters', details: error.issues },
         { status: 400 }
       );
     }
@@ -258,12 +267,13 @@ export async function DELETE(
 // PATCH /api/cms/media/[id] - Partial update for quick operations
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
     const body = await request.json();
 
     // Allow only specific quick updates
@@ -322,7 +332,7 @@ export async function PATCH(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.errors },
+        { success: false, error: 'Invalid parameters', details: error.issues },
         { status: 400 }
       );
     }

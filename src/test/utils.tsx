@@ -6,7 +6,7 @@
 import React from 'react';
 import { render, RenderOptions } from '@testing-library/react';
 import { vi } from 'vitest';
-import { CMSProvider } from '@/contexts/cms-context';
+import { CMSProvider } from '@/contexts/cms-provider';
 
 // Mock data generators
 export const createMockUser = (overrides = {}) => ({
@@ -54,14 +54,12 @@ export const createMockMedia = (overrides = {}) => ({
   ...overrides,
 });
 
-// Custom render function with CMS Provider
-interface ExtendedRenderOptions extends Omit<RenderOptions, 'wrapper'> {
-  initialCMSState?: any;
-}
+// Custom render function with CMS Provider  
+type ExtendedRenderOptions = Omit<RenderOptions, 'wrapper'>
 
 export const renderWithCMS = (
   ui: React.ReactElement,
-  { initialCMSState, ...renderOptions }: ExtendedRenderOptions = {}
+  renderOptions: ExtendedRenderOptions = {}
 ) => {
   const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <CMSProvider>{children}</CMSProvider>
@@ -151,7 +149,7 @@ export const waitForAnimation = (duration = 500) =>
   new Promise(resolve => setTimeout(resolve, duration));
 
 // Form testing utilities
-export const fillForm = async (user: any, formData: Record<string, string>) => {
+export const fillForm = async (user: { clear: (element: HTMLElement) => Promise<void>; type: (element: HTMLElement, value: string) => Promise<void> }, formData: Record<string, string>) => {
   for (const [field, value] of Object.entries(formData)) {
     const input = document.querySelector(`[name="${field}"]`) as HTMLInputElement;
     if (input) {

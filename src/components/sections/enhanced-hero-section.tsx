@@ -112,7 +112,7 @@ export function EnhancedHeroSection({
                     'drop-shadow-2xl'
                   )}
                   style={{
-                    fontFamily: themeConfig.fonts.heading,
+                    fontFamily: themeConfig.typography.display.family,
                   }}
                 />
               ) : (
@@ -125,7 +125,7 @@ export function EnhancedHeroSection({
                     'drop-shadow-2xl animate-fade-in-up'
                   )}
                   style={{
-                    fontFamily: themeConfig.fonts.heading,
+                    fontFamily: themeConfig.typography.display.family,
                   }}
                 >
                   {title}
@@ -146,7 +146,7 @@ export function EnhancedHeroSection({
               <p
                 className="mx-auto max-w-3xl text-lg md:text-xl text-white/80 leading-relaxed animate-fade-in-up animation-delay-500"
                 style={{
-                  fontFamily: themeConfig.fonts.body,
+                  fontFamily: themeConfig.typography.primary.family,
                 }}
               >
                 {description}
@@ -205,11 +205,6 @@ export function EnhancedHeroSection({
               {ctaSecondaryText && (
                 enableEffects ? (
                   <NeonMagneticButton
-                    config={{
-                      magneticStrength: 0.2,
-                      scaleFactor: 1.05,
-                      intensity: 'medium'
-                    }}
                     className="text-lg px-10 py-4 bg-transparent border-2 border-cyan-400/50 text-cyan-400 hover:bg-cyan-400/10 hover:border-cyan-400 backdrop-blur-sm font-semibold"
                     onClick={onSecondaryCtaClick}
                   >

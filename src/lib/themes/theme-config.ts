@@ -51,18 +51,19 @@ export const musicGenreThemes: Record<MusicGenre, ThemeConfig> = {
   },
   electronic: {
     id: 'electronic',
-    name: 'Electronic/DJ',
-    description: 'Futuristic theme with neon colors and modern typography',
-    primaryColor: 'hsl(280 100% 70%)', // Neon purple
-    secondaryColor: 'hsl(0 0% 8%)',
-    accentColor: 'hsl(180 100% 50%)', // Cyan
-    backgroundColor: 'hsl(0 0% 4%)',
-    foregroundColor: 'hsl(0 0% 98%)',
+    name: 'Neon Voltage',
+    description: 'Cyberpunk-inspired theme with electric energy and synthwave aesthetics',
+    primaryColor: 'hsl(330 100% 50%)', // Electric Pink
+    secondaryColor: 'hsl(0 0% 6%)', // Deep Black
+    accentColor: 'hsl(180 100% 50%)', // Cyan Blue
+    backgroundColor: 'hsl(0 0% 4%)', // True Black
+    foregroundColor: 'hsl(0 0% 100%)', // Pure White
     fonts: {
       heading: 'Orbitron',
-      body: 'Inter',
+      body: 'Rajdhani',
+      accent: 'Audiowide',
     },
-    characteristics: ['Futuristic', 'Neon', 'Tech-inspired', 'Clean'],
+    characteristics: ['Cyberpunk', 'Electric', 'Synthwave', 'High-Energy', 'Future-Tech'],
   },
   jazz: {
     id: 'jazz',

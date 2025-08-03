@@ -7,16 +7,21 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-context';
-import { CMSSidebar } from './cms-sidebar';
-import { CMSHeader } from './cms-header';
+import { useCMS } from '@/contexts/cms-provider';
+import { CmsSidebar } from './layout/cms-sidebar';
+import { CmsHeader } from './layout/cms-header';
 import { CMSContent } from './cms-content';
 import { CMSPreview } from './cms-preview';
 import { MediaLibrary } from './media/media-library';
 import { NotificationCenter } from './notifications/notification-center';
 
 export function CMSLayout() {
-  const { state } = useCMS();
+  const { 
+    sidebarCollapsed, 
+    showPreview, 
+    mediaLibraryOpen, 
+    isLoading 
+  } = useCMS();
 
   return (
     <div className="relative min-h-screen bg-black text-white overflow-hidden">
@@ -72,8 +77,8 @@ export function CMSLayout() {
         <motion.aside
           initial={{ x: -300 }}
           animate={{ 
-            x: state.sidebarCollapsed ? -250 : 0,
-            width: state.sidebarCollapsed ? 60 : 280
+            x: sidebarCollapsed ? -250 : 0,
+            width: sidebarCollapsed ? 60 : 280
           }}
           transition={{ 
             type: "spring", 
@@ -82,7 +87,7 @@ export function CMSLayout() {
           }}
           className="flex-shrink-0 bg-gray-950/95 backdrop-blur-xl border-r border-gray-800/50 shadow-2xl"
         >
-          <CMSSidebar />
+          <CmsSidebar />
         </motion.aside>
 
         {/* Main Content Area */}
@@ -99,7 +104,7 @@ export function CMSLayout() {
             }}
             className="flex-shrink-0 h-16 bg-gray-900/95 backdrop-blur-xl border-b border-gray-800/50 shadow-lg"
           >
-            <CMSHeader />
+            <CmsHeader />
           </motion.header>
 
           {/* Content Area */}
@@ -113,7 +118,7 @@ export function CMSLayout() {
                 delay: 0.2 
               }}
               className={`flex-1 overflow-auto transition-all duration-300 ${
-                state.showPreview ? 'w-1/2' : 'w-full'
+                showPreview ? 'w-1/2' : 'w-full'
               }`}
             >
               <CMSContent />
@@ -121,7 +126,7 @@ export function CMSLayout() {
 
             {/* Preview Panel */}
             <AnimatePresence>
-              {state.showPreview && (
+              {showPreview && (
                 <motion.aside
                   initial={{ x: '100%', opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
@@ -144,7 +149,7 @@ export function CMSLayout() {
       {/* Overlays */}
       <AnimatePresence>
         {/* Media Library Modal */}
-        {state.mediaLibraryOpen && (
+        {mediaLibraryOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -173,7 +178,7 @@ export function CMSLayout() {
 
       {/* Loading Overlay */}
       <AnimatePresence>
-        {state.isLoading && (
+        {isLoading && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

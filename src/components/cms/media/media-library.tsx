@@ -7,7 +7,8 @@
 
 import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
+import { MediaItem } from '@/contexts/media-context';
 import { 
   Upload, 
   X, 
@@ -41,25 +42,6 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 
-interface MediaItem {
-  id: string;
-  name: string;
-  type: 'image' | 'video' | 'audio' | 'document';
-  size: number;
-  url: string;
-  thumbnail?: string;
-  uploadDate: Date;
-  tags: string[];
-  folder?: string;
-  isFavorite?: boolean;
-  metadata?: {
-    width?: number;
-    height?: number;
-    duration?: number;
-    description?: string;
-    alt?: string;
-  };
-}
 
 interface MediaFolder {
   id: string;
@@ -80,62 +62,91 @@ const mockFolders: MediaFolder[] = [
 const mockMediaItems: MediaItem[] = [
   {
     id: '1',
-    name: 'hero-background.jpg',
-    type: 'image',
+    filename: 'hero-background.jpg',
+    originalName: 'hero-background.jpg',
+    mimeType: 'image/jpeg',
     size: 2048576,
     url: '/images/hero-bg.jpg',
+    thumbnailUrl: '/images/hero-bg.jpg',
+    createdAt: new Date('2024-01-15'),
+    tags: ['hero', 'background'],
+    alt: 'Hero background image',
+    name: 'hero-background.jpg',
+    type: 'image' as const,
     thumbnail: '/images/hero-bg.jpg',
     uploadDate: new Date('2024-01-15'),
-    tags: ['hero', 'background'],
     folder: 'hero',
     isFavorite: true,
     metadata: { width: 1920, height: 1080, alt: 'Hero background image', description: 'Main hero section background' }
   },
   {
     id: '2',
-    name: 'band-photo-1.jpg',
-    type: 'image',
+    filename: 'band-photo-1.jpg',
+    originalName: 'band-photo-1.jpg',
+    mimeType: 'image/jpeg',
     size: 1536000,
     url: '/images/band-1.jpg',
+    thumbnailUrl: '/images/band-1.jpg',
+    createdAt: new Date('2024-01-16'),
+    tags: ['band', 'photo', 'promo'],
+    alt: 'Band promotional photo',
+    name: 'band-photo-1.jpg',
+    type: 'image' as const,
     thumbnail: '/images/band-1.jpg',
     uploadDate: new Date('2024-01-16'),
-    tags: ['band', 'photo', 'promo'],
     folder: 'band',
     metadata: { width: 1200, height: 800, alt: 'Band promotional photo', description: 'Professional band photo for press kit' }
   },
   {
     id: '3',
-    name: 'concert-video.mp4',
-    type: 'video',
+    filename: 'concert-video.mp4',
+    originalName: 'concert-video.mp4',
+    mimeType: 'video/mp4',
     size: 52428800,
     url: '/videos/concert.mp4',
+    thumbnailUrl: '/images/video-thumb.jpg',
+    createdAt: new Date('2024-01-17'),
+    tags: ['concert', 'video', 'live'],
+    alt: 'Live concert performance highlight reel',
+    name: 'concert-video.mp4',
+    type: 'video' as const,
     thumbnail: '/images/video-thumb.jpg',
     uploadDate: new Date('2024-01-17'),
-    tags: ['concert', 'video', 'live'],
     folder: 'concerts',
     isFavorite: true,
     metadata: { width: 1920, height: 1080, duration: 180, description: 'Live concert performance highlight reel' }
   },
   {
     id: '4',
-    name: 'album-cover.jpg',
-    type: 'image',
+    filename: 'album-cover.jpg',
+    originalName: 'album-cover.jpg',
+    mimeType: 'image/jpeg',
     size: 1024000,
     url: '/images/album-cover.jpg',
+    thumbnailUrl: '/images/album-cover.jpg',
+    createdAt: new Date('2024-01-18'),
+    tags: ['album', 'artwork', 'cover'],
+    alt: 'Album cover artwork',
+    name: 'album-cover.jpg',
+    type: 'image' as const,
     thumbnail: '/images/album-cover.jpg',
     uploadDate: new Date('2024-01-18'),
-    tags: ['album', 'artwork', 'cover'],
     folder: 'albums',
     metadata: { width: 3000, height: 3000, alt: 'Album cover artwork', description: 'Latest album cover design' }
   },
   {
     id: '5',
-    name: 'backstage-audio.mp3',
-    type: 'audio',
+    filename: 'backstage-audio.mp3',
+    originalName: 'backstage-audio.mp3',
+    mimeType: 'audio/mpeg',
     size: 8388608,
     url: '/audio/backstage.mp3',
-    uploadDate: new Date('2024-01-19'),
+    createdAt: new Date('2024-01-19'),
     tags: ['audio', 'backstage', 'interview'],
+    alt: 'Backstage interview audio clip',
+    name: 'backstage-audio.mp3',
+    type: 'audio' as const,
+    uploadDate: new Date('2024-01-19'),
     folder: 'concerts',
     metadata: { duration: 300, description: 'Backstage interview audio clip' }
   }
@@ -194,15 +205,19 @@ export function MediaLibrary() {
           // Add completed file to media items
           const newItem: MediaItem = {
             id,
+            filename: file.name,
+            originalName: file.name,
+            mimeType: file.type,
+            size: file.size,
+            url: URL.createObjectURL(file),
+            createdAt: new Date(),
+            tags: [],
             name: file.name,
             type: file.type.startsWith('image/') ? 'image' 
                  : file.type.startsWith('video/') ? 'video'
                  : file.type.startsWith('audio/') ? 'audio'
                  : 'document',
-            size: file.size,
-            url: URL.createObjectURL(file),
-            uploadDate: new Date(),
-            tags: []
+            uploadDate: new Date()
           };
           
           setMediaItems(prev => [newItem, ...prev]);
@@ -231,8 +246,8 @@ export function MediaLibrary() {
   const filteredItems = mediaItems
     .filter(item => {
       const matchesSearch = searchQuery === '' || 
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (item.name || item.filename || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.tags || []).some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (item.metadata?.description && item.metadata.description.toLowerCase().includes(searchQuery.toLowerCase()));
       
       const matchesType = selectedType === 'all' || item.type === selectedType;
@@ -246,16 +261,16 @@ export function MediaLibrary() {
       
       switch (sortBy) {
         case 'name':
-          comparison = a.name.localeCompare(b.name);
+          comparison = (a.name || a.filename).localeCompare(b.name || b.filename);
           break;
         case 'date':
-          comparison = a.uploadDate.getTime() - b.uploadDate.getTime();
+          comparison = (a.uploadDate || a.createdAt).getTime() - (b.uploadDate || b.createdAt).getTime();
           break;
         case 'size':
           comparison = a.size - b.size;
           break;
         case 'type':
-          comparison = a.type.localeCompare(b.type);
+          comparison = (a.type || 'document').localeCompare(b.type || 'document');
           break;
       }
       
@@ -558,10 +573,8 @@ export function MediaLibrary() {
 
       {/* Upload Area */}
       <div className="flex-shrink-0 p-6 border-b border-gray-800">
-        <motion.div
+        <div
           {...getRootProps()}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
           className={`
             relative p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors
             ${isDragActive 
@@ -583,18 +596,18 @@ export function MediaLibrary() {
               Supports: Images, Videos, Audio, PDFs
             </p>
           </div>
-        </motion.div>
+        </div>
 
         {/* Upload Progress */}
         {Object.entries(state.uploadProgress).length > 0 && (
           <div className="mt-4 space-y-2">
-            {Object.entries(state.uploadProgress).map(([id, progress]) => (
+            {Object.entries(state.uploadProgress).map(([id, progressData]) => (
               <div key={id} className="bg-gray-900 rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm text-white">Uploading...</span>
-                  <span className="text-sm text-gray-400">{Math.round(progress)}%</span>
+                  <span className="text-sm text-gray-400">{Math.round(progressData.progress)}%</span>
                 </div>
-                <Progress value={progress} className="h-2" />
+                <Progress value={progressData.progress} className="h-2" />
               </div>
             ))}
           </div>
@@ -612,7 +625,7 @@ export function MediaLibrary() {
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" data-testid="media-grid">
             {filteredItems.map((item) => {
-              const TypeIcon = typeIcons[item.type];
+              const TypeIcon = typeIcons[item.type || 'document'];
               const isSelected = selectedItems.includes(item.id);
               
               return (
@@ -692,8 +705,8 @@ export function MediaLibrary() {
                       {item.name}
                     </h4>
                     <div className="flex items-center justify-between mt-2">
-                      <Badge className={`text-xs ${typeColors[item.type]}`}>
-                        {item.type}
+                      <Badge className={`text-xs ${item.type ? typeColors[item.type] : typeColors.document}`}>
+                        {item.type || 'document'}
                       </Badge>
                       <span className="text-xs text-gray-400">
                         {formatFileSize(item.size)}
@@ -701,7 +714,7 @@ export function MediaLibrary() {
                     </div>
                     
                     {/* Tags */}
-                    {item.tags.length > 0 && (
+                    {item.tags && item.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {item.tags.slice(0, 2).map((tag) => (
                           <Badge key={tag} variant="outline" className="text-xs px-1 py-0 text-gray-400 border-gray-600">
@@ -752,7 +765,7 @@ export function MediaLibrary() {
         ) : (
           <div className="space-y-2" data-testid="media-list">
             {filteredItems.map((item) => {
-              const TypeIcon = typeIcons[item.type];
+              const TypeIcon = typeIcons[item.type || 'document'];
               const isSelected = selectedItems.includes(item.id);
               
               return (
@@ -788,14 +801,14 @@ export function MediaLibrary() {
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-white truncate">{item.name}</h4>
                     <div className="flex items-center space-x-4 mt-1">
-                      <Badge className={`text-xs ${typeColors[item.type]}`}>
-                        {item.type}
+                      <Badge className={`text-xs ${item.type ? typeColors[item.type] : typeColors.document}`}>
+                        {item.type || 'document'}
                       </Badge>
                       <span className="text-sm text-gray-400">
                         {formatFileSize(item.size)}
                       </span>
                       <span className="text-sm text-gray-500">
-                        {item.uploadDate.toLocaleDateString()}
+                        {item.uploadDate?.toLocaleDateString() || item.createdAt.toLocaleDateString()}
                       </span>
                       {item.metadata?.width && item.metadata?.height && (
                         <span className="text-sm text-gray-500">
@@ -811,7 +824,7 @@ export function MediaLibrary() {
                     </div>
                     
                     {/* Tags */}
-                    {item.tags.length > 0 && (
+                    {item.tags && item.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {item.tags.slice(0, 3).map((tag) => (
                           <Badge key={tag} variant="outline" className="text-xs px-1 py-0 text-gray-400 border-gray-600">
@@ -918,7 +931,7 @@ export function MediaLibrary() {
         {editingImage && (
           <ImageEditor
             imageUrl={editingImage.url}
-            imageName={editingImage.name}
+            imageName={editingImage.name || editingImage.filename}
             onSave={handleSaveEditedImage}
             onClose={() => setEditingImage(null)}
           />

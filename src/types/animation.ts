@@ -42,6 +42,8 @@ export interface GSAPTweenConfig {
   x?: number | string;
   y?: number | string;
   z?: number;
+  xPercent?: number;
+  yPercent?: number;
   rotation?: number;
   rotationX?: number;
   rotationY?: number;
@@ -253,13 +255,18 @@ export interface UseGSAPTimelineOptions {
 
 export interface UseGSAPTimelineReturn {
   timeline: gsap.core.Timeline | null;
-  add: (config: GSAPConfig) => void;
+  add: (config: GSAPConfig, position?: string | number) => void;
+  remove: (animationId: string) => void;
   play: () => void;
   pause: () => void;
   reverse: () => void;
   restart: () => void;
   kill: () => void;
   clear: () => void;
+  seek: (time: number) => void;
+  addLabel: (label: string, position?: string | number) => void;
+  timeScale: (scale?: number) => number;
+  duration: () => number;
   progress: number;
   isActive: boolean;
 }

@@ -431,10 +431,10 @@ export const getStats = async (bandId: string) => {
     tourDatesResult,
     mediaResult
   ] = await Promise.all([
-    executeQuery(() => supabase.from('albums').select('count').eq('band_id', bandId)),
-    executeQuery(() => supabase.from('band_members').select('count').eq('band_id', bandId).eq('is_current_member', true)),
-    executeQuery(() => supabase.from('tour_dates').select('count').eq('band_id', bandId)),
-    executeQuery(() => supabase.from('media_gallery').select('count').eq('band_id', bandId))
+    executeQuery(async () => supabase.from('albums').select('count').eq('band_id', bandId)),
+    executeQuery(async () => supabase.from('band_members').select('count').eq('band_id', bandId).eq('is_current_member', true)),
+    executeQuery(async () => supabase.from('tour_dates').select('count').eq('band_id', bandId)),
+    executeQuery(async () => supabase.from('media_gallery').select('count').eq('band_id', bandId))
   ])
   
   supabaseMetrics.endQuery(`stats.get(${bandId})`)

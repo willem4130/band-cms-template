@@ -19,7 +19,7 @@ const errorReportSchema = z.object({
   level: z.enum(['component', 'page', 'critical']).default('component'),
   userId: z.string().optional(),
   sessionId: z.string().optional(),
-  additionalData: z.record(z.any()).optional(),
+  additionalData: z.record(z.string(), z.any()).optional(),
 });
 
 // In-memory error storage (in production, use a proper database or service)
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     const errorData = errorReportSchema.parse(body);
 
     // Rate limiting based on IP or session
-    const identifier = request.ip || errorData.sessionId || 'anonymous';
+    const identifier = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || errorData.sessionId || 'anonymous';
     if (!checkErrorRateLimit(identifier)) {
       return NextResponse.json(
         { success: false, error: 'Too many error reports' },
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     // Enrich error data with request information
     const enrichedError = {
       ...errorData,
-      ip: request.ip,
+      ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
       headers: {
         'user-agent': request.headers.get('user-agent'),
         'referer': request.headers.get('referer'),
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid error report data', details: error.errors },
+        { success: false, error: 'Invalid error report data', details: error.issues },
         { status: 400 }
       );
     }

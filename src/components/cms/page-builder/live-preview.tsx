@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Slider } from '@/components/ui/slider';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 
 interface LivePreviewProps {
   elements: PageElement[];

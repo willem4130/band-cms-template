@@ -6,7 +6,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -34,7 +34,15 @@ import {
 } from 'lucide-react';
 // Drag and drop functionality removed for React 19 compatibility
 // import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import type { CMSSection } from '@/contexts/cms-context';
+
+// Local type definition for CMS Section
+interface CMSSection {
+  id: string;
+  type: string;
+  title: string;
+  content: Record<string, any>;
+  settings?: Record<string, any>;
+}
 
 // Section Templates
 const sectionTemplates = [
@@ -97,18 +105,49 @@ const sectionTemplates = [
 ];
 
 export function CMSPageBuilder() {
-  const { 
-    currentPage, 
-    updateSection, 
-    deleteSection, 
-    addSection, 
-    reorderSections,
-    previewMode,
-    setPreviewMode 
-  } = useCMS();
+  const { state, actions } = useCMS();
 
+  // Local page builder state
+  const [currentPage, setCurrentPage] = useState<{ sections: CMSSection[] }>({ sections: [] });
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+
+  // Page builder actions
+  const updateSection = (sectionId: string, updates: Partial<CMSSection>) => {
+    setCurrentPage(prev => ({
+      ...prev,
+      sections: prev.sections.map(section => 
+        section.id === sectionId ? { ...section, ...updates } : section
+      )
+    }));
+  };
+
+  const deleteSection = (sectionId: string) => {
+    setCurrentPage(prev => ({
+      ...prev,
+      sections: prev.sections.filter(section => section.id !== sectionId)
+    }));
+  };
+
+  const addSection = (section: Omit<CMSSection, 'id'>) => {
+    const newSection: CMSSection = {
+      ...section,
+      id: Date.now().toString()
+    };
+    setCurrentPage(prev => ({
+      ...prev,
+      sections: [...prev.sections, newSection]
+    }));
+  };
+
+  const reorderSections = (startIndex: number, endIndex: number) => {
+    setCurrentPage(prev => {
+      const sections = Array.from(prev.sections);
+      const [removed] = sections.splice(startIndex, 1);
+      sections.splice(endIndex, 0, removed);
+      return { ...prev, sections };
+    });
+  };
 
   if (!currentPage) {
     return (
@@ -136,7 +175,7 @@ export function CMSPageBuilder() {
     [newSections[sectionIndex], newSections[sectionIndex - 1]] = 
     [newSections[sectionIndex - 1], newSections[sectionIndex]];
     
-    reorderSections(currentPage.id, newSections.map(s => s.id));
+    setCurrentPage(prev => ({ ...prev, sections: newSections }));
   };
 
   const moveSectionDown = (sectionId: string) => {
@@ -148,7 +187,7 @@ export function CMSPageBuilder() {
     [newSections[sectionIndex], newSections[sectionIndex + 1]] = 
     [newSections[sectionIndex + 1], newSections[sectionIndex]];
     
-    reorderSections(currentPage.id, newSections.map(s => s.id));
+    setCurrentPage(prev => ({ ...prev, sections: newSections }));
   };
 
   const handleAddSection = (template: any) => {
@@ -167,7 +206,7 @@ export function CMSPageBuilder() {
       }
     };
 
-    addSection(currentPage.id, newSection);
+    addSection(newSection);
     setShowTemplates(false);
   };
 
@@ -229,16 +268,16 @@ export function CMSPageBuilder() {
             Page Builder
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Editing: {currentPage.title}
+            Editing: Page Builder
           </p>
         </div>
         <div className="flex items-center space-x-2">
           <Button
             variant="outline"
-            onClick={() => setPreviewMode(!previewMode)}
+            onClick={() => actions.togglePreview()}
           >
-            {previewMode ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
-            {previewMode ? 'Edit Mode' : 'Preview'}
+            {state.showPreview ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+            {state.showPreview ? 'Edit Mode' : 'Preview'}
           </Button>
           <Button onClick={() => setShowTemplates(true)}>
             <Plus className="w-4 h-4 mr-2" />
@@ -247,7 +286,7 @@ export function CMSPageBuilder() {
         </div>
       </div>
 
-      {previewMode ? (
+      {state.showPreview ? (
         <PagePreview />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -320,23 +359,23 @@ export function CMSPageBuilder() {
                             </div>
                           </div>
                           <div className="flex items-center space-x-2">
-                            <Badge variant={section.settings.visible ? "default" : "secondary"}>
-                              {section.settings.visible ? 'Visible' : 'Hidden'}
+                            <Badge variant={section.settings?.visible ? "default" : "secondary"}>
+                              {section.settings?.visible ? 'Visible' : 'Hidden'}
                             </Badge>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                updateSection(currentPage.id, section.id, {
+                                updateSection(section.id, {
                                   settings: {
                                     ...section.settings,
-                                    visible: !section.settings.visible
+                                    visible: !section.settings?.visible
                                   }
                                 });
                               }}
                             >
-                              {section.settings.visible ? 
+                              {section.settings?.visible ? 
                                 <Eye className="w-4 h-4" /> : 
                                 <EyeOff className="w-4 h-4" />
                               }
@@ -357,7 +396,7 @@ export function CMSPageBuilder() {
                               className="text-red-600 hover:text-red-700"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                deleteSection(currentPage.id, section.id);
+                                deleteSection(section.id);
                               }}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -378,7 +417,7 @@ export function CMSPageBuilder() {
               <SectionEditor 
                 section={currentPage.sections.find(s => s.id === selectedSection)!}
                 onUpdate={(updates) => 
-                  updateSection(currentPage.id, selectedSection, updates)
+                  updateSection(selectedSection, updates)
                 }
               />
             ) : (
@@ -441,7 +480,7 @@ function SectionEditor({ section, onUpdate }: {
           <div className="flex items-center space-x-2 mt-1">
             <input
               type="checkbox"
-              checked={section.settings.visible}
+              checked={section.settings?.visible}
               onChange={(e) => onUpdate({
                 settings: { ...section.settings, visible: e.target.checked }
               })}
@@ -458,7 +497,7 @@ function SectionEditor({ section, onUpdate }: {
             Background
           </label>
           <select
-            value={section.settings.background}
+            value={section.settings?.background || 'default'}
             onChange={(e) => onUpdate({
               settings: { ...section.settings, background: e.target.value }
             })}
@@ -477,7 +516,7 @@ function SectionEditor({ section, onUpdate }: {
             Padding
           </label>
           <select
-            value={section.settings.padding}
+            value={section.settings?.padding || 'medium'}
             onChange={(e) => onUpdate({
               settings: { ...section.settings, padding: e.target.value }
             })}
@@ -495,7 +534,7 @@ function SectionEditor({ section, onUpdate }: {
             Animation
           </label>
           <select
-            value={section.settings.animation}
+            value={section.settings?.animation || 'none'}
             onChange={(e) => onUpdate({
               settings: { ...section.settings, animation: e.target.value }
             })}
@@ -692,7 +731,8 @@ function SectionTemplatesModal({ templates, onSelect, onClose }: {
 }
 
 function PagePreview() {
-  const { currentPage } = useCMS();
+  // Mock preview for now
+  const currentPage: { sections: CMSSection[] } = { sections: [] };
 
   return (
     <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
@@ -703,7 +743,7 @@ function PagePreview() {
         </p>
       </div>
       <div className="p-8">
-        {currentPage?.sections.filter(s => s.settings.visible).map(section => (
+        {currentPage?.sections.filter(s => s.settings?.visible).map(section => (
           <div key={section.id} className="mb-8 p-6 border border-gray-200 dark:border-gray-700 rounded-lg">
             <div className="flex items-center justify-between mb-4">
               <h4 className="font-medium text-gray-900 dark:text-white">
@@ -716,7 +756,7 @@ function PagePreview() {
             </div>
           </div>
         ))}
-        {(!currentPage?.sections || currentPage.sections.filter(s => s.settings.visible).length === 0) && (
+        {(!currentPage?.sections || currentPage.sections.filter(s => s.settings?.visible).length === 0) && (
           <div className="text-center py-12">
             <Layout className="w-12 h-12 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-600 dark:text-gray-400">

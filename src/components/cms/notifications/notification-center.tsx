@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +22,7 @@ const notificationVariants = {
     x: 0, 
     scale: 1,
     transition: {
-      type: "spring",
+      type: "spring" as const,
       stiffness: 300,
       damping: 30
     }
@@ -86,13 +86,19 @@ function Notification({ notification, onRemove }: NotificationProps) {
   const Icon = iconMap[notification.type];
   const colors = colorMap[notification.type];
   
+  // Store onRemove in ref to prevent useEffect dependency issues
+  const onRemoveRef = React.useRef(onRemove);
+  React.useEffect(() => {
+    onRemoveRef.current = onRemove;
+  }, [onRemove]);
+  
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      onRemove(notification.id);
+      onRemoveRef.current(notification.id);
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [notification.id, onRemove]);
+  }, [notification.id]); // Only depend on notification.id - stable dependency
 
   const timeAgo = React.useMemo(() => {
     const now = new Date();

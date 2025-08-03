@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { bandInfo, bandMembers, discography, tourDates, socialMedia, merchandise, news } from '@/data/neon-voltage-data';
 import { NEON_VOLTAGE_COLORS, NEON_VOLTAGE_DEFAULTS } from '@/types/effects';
 import { musicGenreThemes } from '@/lib/themes/theme-config';
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Start transaction
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx: any) => {
       // Create or get tenant
       let tenant = existingTenant;
       if (!tenant) {
@@ -60,14 +60,14 @@ export async function POST(request: NextRequest) {
       // Delete existing band data if overwriting
       if (existingTenant?.band && forceOverwrite) {
         await tx.band.delete({
-          where: { tenantId: tenant.id }
+          where: { tenantId: tenant!.id }
         });
       }
 
       // Create band record
       const band = await tx.band.create({
         data: {
-          tenantId: tenant.id,
+          tenantId: tenant!.id,
           name: bandInfo.name,
           slug: tenantSlug + '-band',
           genre: [bandInfo.genre],
@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
       // Create theme configuration
       const themeConfig = await tx.themeConfig.create({
         data: {
-          tenantId: tenant.id,
+          tenantId: tenant!.id,
           name: 'Neon Voltage Theme',
           description: 'Custom electronic/synthwave theme for Neon Voltage',
           colors: {
@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
       // Create animation configuration
       const animationConfig = await tx.animationConfig.create({
         data: {
-          tenantId: tenant.id,
+          tenantId: tenant!.id,
           name: 'Default Neon Voltage Animations',
           component: 'global',
           variant: 'default',
@@ -263,7 +263,7 @@ export async function POST(request: NextRequest) {
       const componentPromises = componentConfigs.map(comp =>
         tx.componentConfig.create({
           data: {
-            tenantId: tenant.id,
+            tenantId: tenant!.id,
             component: comp.component,
             variant: comp.variant,
             section: comp.section,

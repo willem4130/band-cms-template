@@ -12,8 +12,8 @@ import type {
   ResponsiveConfig,
   UseResponsiveAnimationOptions,
   UseResponsiveAnimationReturn,
-  DEFAULT_BREAKPOINTS,
 } from '@/types/animation';
+import { DEFAULT_BREAKPOINTS } from '@/types/animation';
 
 /**
  * Hook for responsive animations that adapt to viewport size

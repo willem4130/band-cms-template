@@ -32,8 +32,8 @@ export function WavyText({
   };
 
   // GSAP timeline for wave animations
-  const waveTimeline = useRef<gsap.core.Timeline>();
-  const hoverTimeline = useRef<gsap.core.Timeline>();
+  const waveTimeline = useRef<gsap.core.Timeline | null>(null);
+  const hoverTimeline = useRef<gsap.core.Timeline | null>(null);
 
   // Split text into characters for individual animation
   const characters = useMemo(() => {
@@ -66,8 +66,8 @@ export function WavyText({
 
     // Set initial state for all characters
     gsap.set(chars, {
-      transformOrigin: 'center bottom',
-      ...getGSAPSettings()
+      ...getGSAPSettings(),
+      transformOrigin: 'center bottom'
     });
 
     // Create wave animation
@@ -157,7 +157,7 @@ export function WavyText({
   // Don't apply wave effects if disabled or reduced motion
   if (!wavyConfig.enabled || config.globalSettings.reduceMotion) {
     return React.createElement(
-      Component,
+      Component as any,
       {
         ref: containerRef,
         className,
@@ -168,7 +168,7 @@ export function WavyText({
   }
 
   return React.createElement(
-    Component,
+    Component as any,
     {
       ref: containerRef,
       className: cn(

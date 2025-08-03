@@ -6,7 +6,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +18,7 @@ import {
   Palette,
   Type,
   Layout,
-  Spacing,
+  Move,
   Eye,
   Undo,
   Download,
@@ -32,7 +32,13 @@ import {
   Smartphone,
   Tablet
 } from 'lucide-react';
-import type { CMSTheme } from '@/contexts/cms-context';
+// Local type definition for CMS Theme
+interface CMSTheme {
+  colors: Record<string, string>;
+  fonts: Record<string, string>;
+  spacing: Record<string, string>;
+  layout: Record<string, any>;
+}
 
 // Color presets
 const colorPresets = [
@@ -111,18 +117,69 @@ const fontOptions = [
 ];
 
 export function CMSThemeCustomizer() {
-  const { 
-    currentTheme, 
-    updateTheme, 
-    setPreviewMode, 
-    previewMode,
-    mobilePreview,
-    setMobilePreview,
-    saveDraft 
-  } = useCMS();
+  const { state, actions } = useCMS();
+  
+  // Local theme state with fallback values
+  const [currentTheme, setCurrentTheme] = useState<CMSTheme>({
+    colors: {
+      primary: '#FF6B35',
+      secondary: '#000000',
+      accent: '#FFFFFF',
+      background: '#000000'
+    },
+    fonts: {
+      heading: 'Inter',
+      body: 'Inter',
+      accent: 'Inter'
+    },
+    spacing: {
+      sections: 'medium',
+      elements: 'medium'
+    },
+    layout: {
+      maxWidth: '1200px',
+      contentWidth: '100%'
+    }
+  });
+
+  const updateTheme = (updates: Partial<CMSTheme>) => {
+    setCurrentTheme(prev => ({ ...prev, ...updates }));
+    // Theme updates are now handled locally since CMS provider no longer manages theme state
+    // TODO: Integrate with root-level ThemeProvider if needed
+  };
+
+  const resetTheme = () => {
+    setCurrentTheme({
+      colors: {
+        primary: '#FF6B35',
+        secondary: '#000000',
+        accent: '#FFFFFF',
+        background: '#000000'
+      },
+      fonts: {
+        heading: 'Inter',
+        body: 'Inter',
+        accent: 'Inter'
+      },
+      spacing: {
+        sections: 'medium',
+        elements: 'medium'
+      },
+      layout: {
+        maxWidth: '1200px',
+        contentWidth: '100%'
+      }
+    });
+  };
 
   const [activeTab, setActiveTab] = useState('colors');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [previewMode, setPreviewMode] = useState(false);
+
+  const saveDraft = () => {
+    // TODO: Implement save functionality
+    console.log('Saving theme draft...', currentTheme);
+  };
 
   const handleColorChange = (colorKey: keyof typeof currentTheme.colors, value: string) => {
     updateTheme({
@@ -153,15 +210,12 @@ export function CMSThemeCustomizer() {
 
   const applyPreset = (preset: typeof colorPresets[0]) => {
     updateTheme({
-      name: preset.name,
       colors: preset.colors
     });
   };
 
   const resetToDefaults = () => {
     const defaultTheme: CMSTheme = {
-      id: 'default',
-      name: 'Default Theme',
       colors: {
         primary: '#3b82f6',
         secondary: '#64748b',
@@ -176,6 +230,10 @@ export function CMSThemeCustomizer() {
       spacing: {
         sections: '6rem',
         elements: '2rem'
+      },
+      layout: {
+        maxWidth: '1200px',
+        contentWidth: '100%'
       }
     };
     updateTheme(defaultTheme);
@@ -719,7 +777,7 @@ export function CMSThemeCustomizer() {
             <CardContent className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-600 dark:text-gray-400">Name:</span>
-                <span className="font-medium">{currentTheme.name}</span>
+                <span className="font-medium">Custom Theme</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-600 dark:text-gray-400">Heading Font:</span>

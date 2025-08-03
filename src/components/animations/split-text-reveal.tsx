@@ -229,54 +229,62 @@ export function SplitTextReveal({
 }
 
 // Predefined components for common use cases
-export function NeonGlowTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+export function NeonGlowTitle({ children, className = '', style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
-    <SplitTextReveal 
-      variant="chars" 
-      style="neon-glow" 
-      stagger={0.02} 
-      className={className}
-    >
-      {children}
-    </SplitTextReveal>
+    <div style={style}>
+      <SplitTextReveal 
+        variant="chars" 
+        style="neon-glow" 
+        stagger={0.02} 
+        className={className}
+      >
+        {children}
+      </SplitTextReveal>
+    </div>
   )
 }
 
-export function ElectricSurgeTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+export function ElectricSurgeTitle({ children, className = '', style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
-    <SplitTextReveal 
-      variant="words" 
-      style="electric-surge" 
-      stagger={0.1} 
-      className={className}
-    >
-      {children}
-    </SplitTextReveal>
+    <div style={style}>
+      <SplitTextReveal 
+        variant="words" 
+        style="electric-surge" 
+        stagger={0.1} 
+        className={className}
+      >
+        {children}
+      </SplitTextReveal>
+    </div>
   )
 }
 
-export function DigitalFlickerTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+export function DigitalFlickerTitle({ children, className = '', style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
-    <SplitTextReveal 
-      variant="chars" 
-      style="digital-flicker" 
-      stagger={0.015} 
-      className={className}
-    >
-      {children}
-    </SplitTextReveal>
+    <div style={style}>
+      <SplitTextReveal 
+        variant="chars" 
+        style="digital-flicker" 
+        stagger={0.015} 
+        className={className}
+      >
+        {children}
+      </SplitTextReveal>
+    </div>
   )
 }
 
-export function RetroWaveTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+export function RetroWaveTitle({ children, className = '', style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
-    <SplitTextReveal 
-      variant="words" 
-      style="retro-wave" 
-      stagger={0.08} 
-      className={className}
-    >
-      {children}
-    </SplitTextReveal>
+    <div style={style}>
+      <SplitTextReveal 
+        variant="words" 
+        style="retro-wave" 
+        stagger={0.08} 
+        className={className}
+      >
+        {children}
+      </SplitTextReveal>
+    </div>
   )
 }

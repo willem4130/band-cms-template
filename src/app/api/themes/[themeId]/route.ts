@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
 
 const prisma = new PrismaClient();
@@ -37,10 +37,10 @@ const ThemeUpdateSchema = z.object({
     }).partial().optional()
   }).optional(),
   typography: TypographySchema.optional(),
-  spacing: z.record(z.string()).optional().nullable(),
-  borders: z.record(z.string()).optional().nullable(),
-  shadows: z.record(z.string()).optional().nullable(),
-  logo: z.record(z.string()).optional().nullable(),
+  spacing: z.record(z.string(), z.any()).optional().nullable(),
+  borders: z.record(z.string(), z.any()).optional().nullable(),
+  shadows: z.record(z.string(), z.any()).optional().nullable(),
+  logo: z.record(z.string(), z.any()).optional().nullable(),
   favicon: z.string().url().optional().nullable(),
   customCss: z.string().optional().nullable(),
   isActive: z.boolean().optional(),
@@ -50,9 +50,10 @@ const ThemeUpdateSchema = z.object({
 // GET - Fetch specific theme
 export async function GET(
   request: NextRequest,
-  { params }: { params: { themeId: string } }
+  { params }: { params: Promise<{ themeId: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
 
@@ -65,7 +66,7 @@ export async function GET(
 
     const theme = await prisma.themeConfig.findFirst({
       where: {
-        id: params.themeId,
+        id: resolvedParams.themeId,
         tenant: {
           slug: tenantSlug
         }
@@ -106,9 +107,10 @@ export async function GET(
 // PUT - Update specific theme
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { themeId: string } }
+  { params }: { params: Promise<{ themeId: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
     const action = searchParams.get('action'); // 'update' or 'duplicate'
@@ -125,7 +127,7 @@ export async function PUT(
     // Verify theme exists and belongs to tenant
     const existingTheme = await prisma.themeConfig.findFirst({
       where: {
-        id: params.themeId,
+        id: resolvedParams.themeId,
         tenant: {
           slug: tenantSlug
         }
@@ -163,7 +165,7 @@ export async function PUT(
           version: 1,
           isActive: true,
           isDefault: false // Duplicates are never default initially
-        }
+        } as any
       });
 
       return NextResponse.json({
@@ -182,7 +184,7 @@ export async function PUT(
           where: { 
             tenantId: existingTheme.tenantId, 
             isDefault: true,
-            id: { not: params.themeId }
+            id: { not: resolvedParams.themeId }
           },
           data: { isDefault: false }
         });
@@ -190,12 +192,12 @@ export async function PUT(
 
       // Update theme
       const updatedTheme = await prisma.themeConfig.update({
-        where: { id: params.themeId },
+        where: { id: resolvedParams.themeId },
         data: {
           ...validatedData,
           version: { increment: 1 },
           updatedAt: new Date()
-        }
+        } as any
       });
 
       return NextResponse.json({
@@ -208,7 +210,7 @@ export async function PUT(
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }
@@ -226,9 +228,10 @@ export async function PUT(
 // DELETE - Remove specific theme
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { themeId: string } }
+  { params }: { params: Promise<{ themeId: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
     
@@ -242,7 +245,7 @@ export async function DELETE(
     // Verify theme exists and belongs to tenant
     const existingTheme = await prisma.themeConfig.findFirst({
       where: {
-        id: params.themeId,
+        id: resolvedParams.themeId,
         tenant: {
           slug: tenantSlug
         }
@@ -266,7 +269,7 @@ export async function DELETE(
 
     // Delete theme
     await prisma.themeConfig.delete({
-      where: { id: params.themeId }
+      where: { id: resolvedParams.themeId }
     });
 
     return NextResponse.json({

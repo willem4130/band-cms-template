@@ -275,7 +275,8 @@ test.describe('API Integration Tests', () => {
       await page.waitForSelector('[data-testid="dashboard-overview"]');
       
       // Simulate network disconnection
-      await page.setOffline(true);
+      const context = page.context();
+      await context.setOffline(true);
       
       // Try to perform an action that requires network
       await page.click('[data-testid="period-selector"]');
@@ -289,7 +290,7 @@ test.describe('API Integration Tests', () => {
       }
       
       // Restore connection
-      await page.setOffline(false);
+      await context.setOffline(false);
       
       // Verify reconnection
       await page.waitForTimeout(2000);

@@ -203,11 +203,14 @@ export class ConfigurableGSAP {
 
     // Add ScrollTrigger if configured
     if (config.scrollTrigger) {
+      const { onEnter, onLeave, onEnterBack, onLeaveBack, onToggle, onUpdate, snap, ...scrollTriggerConfig } = config.scrollTrigger;
+      
       ScrollTrigger.create({
-        ...config.scrollTrigger,
+        ...scrollTriggerConfig,
         id: config.id,
-        trigger: config.scrollTrigger.trigger || element,
+        trigger: scrollTriggerConfig.trigger || element,
         animation: timeline,
+        snap: snap === true ? "labels" : snap === false ? undefined : snap,
         onEnter: () => this.handleTriggerEvent(config.id, 'enter'),
         onLeave: () => this.handleTriggerEvent(config.id, 'leave'),
       });

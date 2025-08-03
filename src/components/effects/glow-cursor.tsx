@@ -21,10 +21,10 @@ export function GlowCursor({
   const trailRefs = useRef<HTMLDivElement[]>([]);
   const [isVisible, setIsVisible] = useState(false);
   const [isClicking, setIsClicking] = useState(false);
-  const [currentColor, setCurrentColor] = useState(NEON_VOLTAGE_COLORS.primary.neonPink);
+  const [currentColor, setCurrentColor] = useState<string>(NEON_VOLTAGE_COLORS.primary.neonPink);
   const mousePosition = useRef({ x: 0, y: 0 });
   const targetPosition = useRef({ x: 0, y: 0 });
-  const animationFrame = useRef<number>();
+  const animationFrame = useRef<number | null>(null);
 
   // Merge configuration with overrides
   const glowConfig = {

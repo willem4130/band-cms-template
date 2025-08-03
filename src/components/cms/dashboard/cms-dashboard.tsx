@@ -239,7 +239,6 @@ export function CmsDashboard() {
               <div className={`p-2 rounded-lg bg-[${card.color}]/10 border border-[${card.color}]/20`}>
                 <card.icon 
                   className="w-5 h-5" 
-                  style={{ color: card.color }}
                 />
               </div>
               <ArrowUpRight className="w-4 h-4 text-[var(--text-tertiary)] group-hover:text-[var(--neon-primary)] transition-colors" />
@@ -321,7 +320,6 @@ export function CmsDashboard() {
                       >
                         <action.icon 
                           className="w-5 h-5" 
-                          style={{ color: action.color }}
                         />
                       </div>
                       {action.badge && (

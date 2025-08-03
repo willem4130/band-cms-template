@@ -29,7 +29,7 @@ import {
   Palette
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 
 interface RichTextEditorProps {
   content: string;

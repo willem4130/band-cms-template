@@ -25,7 +25,7 @@ export function useMagnetic(initialConfig?: Partial<MagneticConfig>): UseMagneti
   const [magneticStyle, setMagneticStyle] = useState<React.CSSProperties>({});
   
   const elementRef = useRef<HTMLElement | null>(null);
-  const animationFrameRef = useRef<number>();
+  const animationFrameRef = useRef<number | null>(null);
 
   // Update local config when global config changes
   useEffect(() => {

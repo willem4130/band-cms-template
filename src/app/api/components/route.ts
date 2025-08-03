@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
 
 const prisma = new PrismaClient();
@@ -14,9 +14,9 @@ const ComponentConfigSchema = z.object({
   component: z.string().min(1),
   variant: z.string().optional().nullable(),
   section: z.string().optional().nullable(),
-  config: z.record(z.any()),
-  styles: z.record(z.any()).optional().nullable(),
-  responsive: z.record(z.any()).optional().nullable(),
+  config: z.record(z.string(), z.any()),
+  styles: z.record(z.string(), z.any()).optional().nullable(),
+  responsive: z.record(z.string(), z.any()).optional().nullable(),
   isActive: z.boolean().optional()
 });
 
@@ -310,7 +310,7 @@ export async function POST(request: NextRequest) {
         tenantId: tenant.id,
         isActive: validatedData.isActive ?? true,
         version: 1
-      }
+      } as any
     });
 
     return NextResponse.json({
@@ -322,7 +322,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }
@@ -384,7 +384,7 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      const variantConfig = componentVariants[variant as keyof typeof componentVariants];
+      const variantConfig = componentVariants[variant as keyof typeof componentVariants] as any;
       if (!variantConfig) {
         return NextResponse.json(
           { error: 'Unknown variant for this component' },
@@ -445,7 +445,7 @@ export async function PUT(request: NextRequest) {
       }
 
       // Update multiple configurations in transaction
-      const results = await prisma.$transaction(async (tx) => {
+      const results = await prisma.$transaction(async (tx: any) => {
         const updatePromises = configurations.map(async (config: any) => {
           const { id, ...updateData } = config;
           

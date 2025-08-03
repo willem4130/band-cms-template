@@ -112,8 +112,6 @@ export function AboutSection({
                       'bg-black/70 text-white backdrop-blur-sm',
                       genre === 'rock' && 'bg-red-900/70',
                       genre === 'electronic' && 'bg-cyan-900/70',
-                      genre === 'jazz' && 'bg-amber-900/70',
-                      genre === 'classical' && 'bg-purple-900/70',
                       genre === 'pop' && 'bg-pink-900/70'
                     )}
                   >

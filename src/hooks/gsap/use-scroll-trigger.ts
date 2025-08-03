@@ -108,7 +108,7 @@ export function useScrollTrigger(
         scrub: config.scrub || false,
         pin: config.pin || false,
         pinSpacing: config.pinSpacing !== false,
-        snap: config.snap || false,
+        snap: config.snap === true ? "labels" : config.snap === false ? undefined : config.snap,
         markers: config.markers || false,
         toggleActions: config.toggleActions || 'play none none none',
         refreshPriority: config.refreshPriority || 0,
@@ -315,10 +315,13 @@ export function useBatchScrollTrigger(
           }
         }
 
+        const { onEnter, onLeave, onEnterBack, onLeaveBack, onToggle, onUpdate, snap, ...cleanConfig } = triggerDef.config;
+        
         const scrollTrigger = ScrollTrigger.create({
-          ...triggerDef.config,
+          ...cleanConfig,
           trigger: triggerElement,
           animation,
+          snap: snap === true ? "labels" : snap === false ? undefined : snap,
           onToggle: (self) => {
             setActiveCount(prev => {
               const newCount = self.isActive ? prev + 1 : Math.max(0, prev - 1);
@@ -411,6 +414,7 @@ export function useParallax(
       id: `parallax-${selector}`,
       name: 'Parallax Effect',
       selector,
+      trigger: { type: 'scroll' as const },
       to: {
         yPercent: -50 * speed,
       },
@@ -458,6 +462,7 @@ export function useRevealOnScroll(
       id: `reveal-${selector}`,
       name: `Reveal ${direction}`,
       selector,
+      trigger: { type: 'scroll' as const },
       from: {
         opacity: 0,
         ...directionMap[direction],
@@ -466,6 +471,8 @@ export function useRevealOnScroll(
         opacity: 1,
         x: 0,
         y: 0,
+      },
+      timeline: {
         duration,
         ease: 'power2.out',
       },

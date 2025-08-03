@@ -418,7 +418,6 @@ describe('Domain Contexts', () => {
       expect(result.current.sidebarCollapsed).toBe(false);
       expect(result.current.selectedComponent).toBe(null);
       expect(result.current.mediaLibraryOpen).toBe(false);
-      expect(typeof result.current.customColors).toBe('object');
       expect(result.current.isLoading).toBe(false);
       expect(result.current.notifications).toEqual([]);
     });
@@ -429,7 +428,6 @@ describe('Domain Contexts', () => {
       expect(result.current.contexts.ui).toBeDefined();
       expect(result.current.contexts.content).toBeDefined();
       expect(result.current.contexts.media).toBeDefined();
-      expect(result.current.contexts.theme).toBeDefined();
       expect(result.current.contexts.system).toBeDefined();
     });
 
@@ -438,13 +436,13 @@ describe('Domain Contexts', () => {
       
       // Test that actions work across domains
       act(() => {
-        result.current.setActiveView('theme');
-        result.current.updateCustomColors({ primary: '#123456' });
+        result.current.setActiveView('media');
+        result.current.selectComponent('header');
         result.current.markUnsavedChanges();
       });
       
-      expect(result.current.activeView).toBe('theme');
-      expect(result.current.customColors.primary).toBe('#123456');
+      expect(result.current.activeView).toBe('media');
+      expect(result.current.selectedComponent).toBe('header');
       expect(result.current.hasUnsavedChanges).toBe(true);
     });
 
@@ -456,14 +454,12 @@ describe('Domain Contexts', () => {
         result.current.setActiveView('media');
         result.current.selectComponent('header');
         result.current.toggleMediaLibrary();
-        result.current.updateCustomColors({ accent: '#ABCDEF' });
       });
       
       // Verify each domain maintains its own state
       expect(result.current.contexts.ui.state.activeView).toBe('media');
       expect(result.current.contexts.content.state.selectedComponent).toBe('header');
       expect(result.current.contexts.media.state.mediaLibraryOpen).toBe(true);
-      expect(result.current.contexts.theme.state.customColors.accent).toBe('#ABCDEF');
     });
   });
 
@@ -474,7 +470,6 @@ describe('Domain Contexts', () => {
         const ui = useUI();
         const content = useContent();
         const media = useMedia();
-        const theme = useTheme();
         const system = useSystem();
         
         return (
@@ -482,7 +477,6 @@ describe('Domain Contexts', () => {
             <span data-testid="ui">{ui.state.activeView}</span>
             <span data-testid="content">{String(content.state.editingContent)}</span>
             <span data-testid="media">{String(media.state.mediaLibraryOpen)}</span>
-            <span data-testid="theme">{theme.state.customColors.primary}</span>
             <span data-testid="system">{String(system.state.isOnline)}</span>
           </div>
         );

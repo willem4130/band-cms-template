@@ -1,0 +1,346 @@
+/* Theme Global Styles - 7-Genre Music CMS */
+
+/* ============================================================================
+   BASE THEME VARIABLES (Fallbacks)
+   ============================================================================ */
+
+:root {
+  /* Default color system */
+  --color-primary: #ff007f;
+  --color-secondary: #00ffff;
+  --color-accent: #8a2be2;
+  
+  /* Background system */
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #1a1a1a;
+  --bg-tertiary: #2a2a2a;
+  
+  /* Text system */
+  --text-primary: #ffffff;
+  --text-secondary: #e5e5e5;
+  --text-accent: #00ffff;
+  
+  /* Effects */
+  --shadow-theme: 0 8px 32px rgba(255, 0, 127, 0.3);
+  --glow-theme: 0 0 20px currentColor;
+  --gradient-theme: linear-gradient(45deg, #ff007f, #00ffff, #8a2be2);
+  --border-theme: 1px solid rgba(0, 255, 255, 0.3);
+  
+  /* Typography */
+  --font-primary: 'Orbitron', system-ui, sans-serif;
+  --font-secondary: 'Rajdhani', system-ui, sans-serif;
+  --font-display: 'Audiowide', system-ui, sans-serif;
+  
+  /* Animation */
+  --transition-default: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --transition-fast: all 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --transition-slow: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --easing-default: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --easing-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  --easing-elastic: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* ============================================================================
+   THEME-AWARE UTILITY CLASSES
+   ============================================================================ */
+
+/* Background utilities */
+.bg-primary { background-color: var(--color-primary); }
+.bg-secondary { background-color: var(--color-secondary); }
+.bg-accent { background-color: var(--color-accent); }
+.bg-bg-primary { background-color: var(--bg-primary); }
+.bg-bg-secondary { background-color: var(--bg-secondary); }
+.bg-bg-tertiary { background-color: var(--bg-tertiary); }
+
+/* Text utilities */
+.text-primary { color: var(--color-primary); }
+.text-secondary { color: var(--color-secondary); }
+.text-accent { color: var(--color-accent); }
+.text-text-primary { color: var(--text-primary); }
+.text-text-secondary { color: var(--text-secondary); }
+.text-text-accent { color: var(--text-accent); }
+
+/* Border utilities */
+.border-primary { border-color: var(--color-primary); }
+.border-secondary { border-color: var(--color-secondary); }
+.border-accent { border-color: var(--color-accent); }
+.border-theme { border: var(--border-theme); }
+
+/* Typography utilities */
+.font-primary { font-family: var(--font-primary); }
+.font-secondary { font-family: var(--font-secondary); }
+.font-display { font-family: var(--font-display); }
+
+/* Animation utilities */
+.transition-theme { transition: var(--transition-default); }
+.transition-fast { transition: var(--transition-fast); }
+.transition-slow { transition: var(--transition-slow); }
+
+/* Effect utilities */
+.shadow-theme { box-shadow: var(--shadow-theme); }
+.glow-theme { box-shadow: var(--glow-theme); }
+.gradient-theme { background: var(--gradient-theme); }
+
+/* ============================================================================
+   COMPONENT BASE STYLES
+   ============================================================================ */
+
+/* Button base styles that work with all themes */
+.btn-theme-primary {
+  background-color: var(--color-primary);
+  color: var(--bg-primary);
+  border: 2px solid var(--color-primary);
+  transition: var(--transition-default);
+  font-family: var(--font-secondary);
+  font-weight: 600;
+}
+
+.btn-theme-primary:hover {
+  background-color: transparent;
+  color: var(--color-primary);
+  box-shadow: var(--glow-theme);
+}
+
+.btn-theme-secondary {
+  background-color: transparent;
+  color: var(--color-secondary);
+  border: 2px solid var(--color-secondary);
+  transition: var(--transition-default);
+  font-family: var(--font-secondary);
+  font-weight: 600;
+}
+
+.btn-theme-secondary:hover {
+  background-color: var(--color-secondary);
+  color: var(--bg-primary);
+}
+
+.btn-theme-ghost {
+  background-color: transparent;
+  color: var(--text-accent);
+  border: none;
+  transition: var(--transition-default);
+  font-family: var(--font-secondary);
+}
+
+.btn-theme-ghost:hover {
+  background-color: rgba(var(--color-accent), 0.1);
+  color: var(--color-accent);
+}
+
+/* Card base styles */
+.card-theme {
+  background-color: var(--bg-secondary);
+  border: var(--border-theme);
+  transition: var(--transition-default);
+  backdrop-filter: blur(8px);
+}
+
+.card-theme:hover {
+  box-shadow: var(--shadow-theme);
+  border-color: var(--color-accent);
+}
+
+/* Navigation base styles */
+.nav-theme {
+  background-color: rgba(var(--bg-primary), 0.9);
+  backdrop-filter: blur(16px);
+  border-bottom: var(--border-theme);
+}
+
+.nav-link-theme {
+  color: var(--text-secondary);
+  transition: var(--transition-default);
+  font-family: var(--font-secondary);
+  position: relative;
+}
+
+.nav-link-theme:hover {
+  color: var(--text-accent);
+}
+
+.nav-link-theme::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--color-accent);
+  transition: var(--transition-default);
+}
+
+.nav-link-theme:hover::after {
+  width: 100%;
+}
+
+/* Form base styles */
+.input-theme {
+  background-color: var(--bg-tertiary);
+  border: 1px solid rgba(var(--text-secondary), 0.3);
+  color: var(--text-primary);
+  transition: var(--transition-default);
+  font-family: var(--font-secondary);
+}
+
+.input-theme:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px rgba(var(--color-accent), 0.2);
+  outline: none;
+}
+
+.label-theme {
+  color: var(--text-secondary);
+  font-family: var(--font-secondary);
+  font-weight: 500;
+}
+
+/* ============================================================================
+   THEME-SPECIFIC ANIMATIONS
+   ============================================================================ */
+
+/* Neon Voltage animations */
+@keyframes neon-pulse {
+  0%, 100% { filter: brightness(1) drop-shadow(0 0 5px currentColor); }
+  50% { filter: brightness(1.2) drop-shadow(0 0 20px currentColor); }
+}
+
+/* Classic Rock animations */
+@keyframes rock-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+/* Indie Aesthetic animations */
+@keyframes indie-fade {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* Electronic Pulse animations */
+@keyframes pulse-beat {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  25% { transform: scale(1.05); filter: brightness(1.2); }
+  75% { transform: scale(0.95); filter: brightness(0.9); }
+}
+
+/* Acoustic Warmth animations */
+@keyframes organic-breathe {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+
+/* Mainstream Pop animations */
+@keyframes pop-sparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  25% { transform: scale(1.1) rotate(1deg); filter: brightness(1.2); }
+  75% { transform: scale(0.9) rotate(-1deg); filter: brightness(1.1); }
+}
+
+/* Soul/Funk/Motown animations */
+@keyframes vinyl-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================================
+   RESPONSIVE DESIGN
+   ============================================================================ */
+
+/* Mobile-first responsive typography */
+@media (max-width: 640px) {
+  :root {
+    --font-scale: 0.9;
+  }
+  
+  .font-display {
+    font-size: calc(1rem * var(--font-scale));
+  }
+}
+
+/* Tablet adjustments */
+@media (min-width: 641px) and (max-width: 1024px) {
+  :root {
+    --font-scale: 1;
+  }
+}
+
+/* Desktop optimizations */
+@media (min-width: 1025px) {
+  :root {
+    --font-scale: 1.1;
+  }
+  
+  /* Enhanced hover effects on desktop */
+  .btn-theme-primary:hover,
+  .btn-theme-secondary:hover {
+    transform: translateY(-1px);
+  }
+  
+  .card-theme:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ============================================================================
+   ACCESSIBILITY ENHANCEMENTS
+   ============================================================================ */
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  :root {
+    --border-theme: 2px solid currentColor;
+  }
+  
+  .btn-theme-primary,
+  .btn-theme-secondary {
+    border-width: 3px;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  
+  .transition-theme,
+  .transition-fast,
+  .transition-slow {
+    transition: none;
+  }
+}
+
+/* Focus indicators for keyboard navigation */
+.btn-theme-primary:focus-visible,
+.btn-theme-secondary:focus-visible,
+.btn-theme-ghost:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.input-theme:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* ============================================================================
+   PRINT STYLES
+   ============================================================================ */
+
+@media print {
+  * {
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+  }
+  
+  .nav-theme,
+  .btn-theme-primary,
+  .btn-theme-secondary,
+  .btn-theme-ghost {
+    display: none;
+  }
+}

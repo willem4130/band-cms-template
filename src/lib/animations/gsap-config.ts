@@ -174,18 +174,20 @@ export const animationUtils = {
 
   // Create a stagger animation for multiple elements
   stagger: (elements: HTMLElement[], animationType: 'fadeIn' | 'slideIn' | 'scaleIn' = 'fadeIn', options?: gsap.TweenVars) => {
-    const animations = {
-      fadeIn: () => gsap.fromTo(elements, { opacity: 0, y: 30 }, { opacity: 1, y: 0 }),
-      slideIn: () => gsap.fromTo(elements, { opacity: 0, x: -50 }, { opacity: 1, x: 0 }),
-      scaleIn: () => gsap.fromTo(elements, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1 }),
-    };
-
-    return animations[animationType]().set({
+    const animationOptions = {
       duration: GSAP_CONFIG.defaults.duration,
       ease: GSAP_CONFIG.defaults.ease,
       stagger: GSAP_CONFIG.timeline.stagger,
       ...options,
-    });
+    };
+
+    const animations = {
+      fadeIn: () => gsap.fromTo(elements, { opacity: 0, y: 30 }, { opacity: 1, y: 0, ...animationOptions }),
+      slideIn: () => gsap.fromTo(elements, { opacity: 0, x: -50 }, { opacity: 1, x: 0, ...animationOptions }),
+      scaleIn: () => gsap.fromTo(elements, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, ...animationOptions }),
+    };
+
+    return animations[animationType]();
   },
 };
 
@@ -542,9 +544,9 @@ export const scrollAnimations = {
         rotationX: 0,
         duration: researchTimings.medium,
         ease: researchEasings.smooth,
-        stagger: 0.15,
-        scrollTrigger: researchScrollTriggers.reveal
+        stagger: 0.15
       },
+      scrollTrigger: researchScrollTriggers.reveal,
       ...options
     };
 
@@ -583,21 +585,23 @@ export const scrollAnimations = {
    * Create split text animation with font loading protection
    */
   createSplitTextAnimation: (element: string | Element, type: 'chars' | 'words' | 'lines' = 'chars') => {
-    return new Promise((resolve) => {
+    return new Promise<any>((resolve) => {
       // Wait for fonts to load to prevent layout shifts
       document.fonts.ready.then(() => {
         const animation = splitTextAnimations[type];
         
         gsap.set(element, { opacity: 1 }); // Prevent flash
         
-        const tween = gsap.fromTo(element, animation.from, {
+        const tween: any = gsap.fromTo(element, animation.from, {
           ...animation.to,
           scrollTrigger: {
             trigger: element,
-            ...researchScrollTriggers.reveal,
-            onComplete: () => resolve(tween)
+            ...researchScrollTriggers.reveal
           }
         });
+
+        // Set up completion callback
+        tween.then(() => resolve(tween));
       });
     });
   },
@@ -605,10 +609,8 @@ export const scrollAnimations = {
   /**
    * Create batch animation for performance optimization
    */
-  createBatchAnimation: (trigger: string | Element, elements: string | Element[]) => {
+  createBatchAnimation: (elements: string | Element[]) => {
     return ScrollTrigger.batch(elements, {
-      ...researchScrollTriggers.batch,
-      trigger,
       onEnter: (elements) => {
         gsap.fromTo(elements, 
           { y: 60, opacity: 0, scale: 0.9 },
@@ -633,7 +635,9 @@ export const scrollAnimations = {
           opacity: 1, 
           duration: researchTimings.micro 
         });
-      }
+      },
+      start: "top 90%",
+      end: "bottom 10%"
     });
   }
 };
@@ -727,9 +731,10 @@ export const enhancedA11yUtils = {
    */
   applyReducedMotion: (animation: gsap.core.Timeline | gsap.core.Tween) => {
     if (a11yUtils.prefersReducedMotion()) {
-      // Instead of disabling, reduce duration and easing
+      // Instead of disabling, reduce duration and simplify easing
       animation.duration(researchTimings.micro);
-      animation.ease(researchEasings.natural);
+      // Note: ease can't be changed after creation in GSAP
+      // This should be applied during animation creation instead
     }
     return animation;
   },

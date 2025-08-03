@@ -81,7 +81,11 @@ export function NeonVoltageHero({
       selector: '[data-hero-subtitle]',
       trigger: { type: 'load', delay: 0.3 },
       from: { opacity: 0, y: 20, skewY: 2 },
-      to: { opacity: 1, y: 0, skewY: 0, duration: 0.8, ease: 'power2.out' },
+      to: { opacity: 1, y: 0, skewY: 0 },
+      timeline: {
+        duration: 0.8,
+        ease: 'power2.out'
+      }
     });
 
     // Description animation
@@ -91,7 +95,11 @@ export function NeonVoltageHero({
       selector: '[data-hero-description]',
       trigger: { type: 'load', delay: 0.6 },
       from: { opacity: 0, y: 15 },
-      to: { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' },
+      to: { opacity: 1, y: 0 },
+      timeline: {
+        duration: 0.8,
+        ease: 'power2.out'
+      }
     });
 
     // CTA buttons animation

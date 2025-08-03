@@ -1,14 +1,17 @@
 'use client';
 
-import { ThemeSelector } from '@/components/ui/theme-selector';
-import { FutureNostalgiaHero } from '@/components/sections/future-nostalgia-hero';
+// Force dynamic rendering for this main page
+export const dynamic = 'force-dynamic';
+
+import { ThemeShowcase } from '@/components/demo/theme-showcase';
 import { BoldNavigation } from '@/components/navigation/bold-navigation';
 import { ScrollReveal, ScrollRevealBatch } from '@/components/animations/scroll-reveal';
 import { NeonGlowTitle, ElectricSurgeTitle, DigitalFlickerTitle, RetroWaveTitle } from '@/components/animations/split-text-reveal';
 import { SectionTransition, NeonLettersTransition, LogoTransition, SecondLogoTransition } from '@/components/animations/section-transition';
-// import { CustomizationPanel } from '@/components/admin/customization-panel';
+import { FutureNostalgiaHero } from '@/components/sections/future-nostalgia-hero';
+import { ThemeSwitcher, ThemeSwitcherCompact } from '@/components/ui/theme-switcher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Music, Calendar, Users, Play, Instagram, Youtube, Volume2 } from 'lucide-react';
+import { Music, Calendar, Users, Play, Instagram, Youtube, Volume2, Palette } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useFutureNostalgiaData } from '@/hooks/use-supabase-band-data';
 
@@ -56,9 +59,25 @@ function BandHomePage() {
         onItemClick={(item) => console.log(`Navigating to ${item}`)}
       />
 
+      {/* Theme Demonstration Banner */}
+      <div className="fixed top-4 right-4 z-50">
+        <div className="bg-background/95 backdrop-blur-sm border border-border rounded-lg p-3 shadow-xl">
+          <div className="flex items-center gap-2 mb-2">
+            <Palette className="h-4 w-4 text-accent" />
+            <span className="text-sm font-semibold text-foreground">7-Theme System</span>
+          </div>
+          <ThemeSwitcherCompact />
+        </div>
+      </div>
+
       {/* Future Nostalgia Hero Section with Video Backgrounds */}
       <FutureNostalgiaHero 
-        bandData={bandData.bandInfo}
+        bandData={{
+          name: bandData.bandInfo.name,
+          tagline: bandData.bandInfo.tagline || undefined,
+          description: bandData.bandInfo.description || undefined,
+          theme_config: bandData.bandInfo.theme_config
+        }}
         onCtaClick={() => console.log('Listen Now clicked')}
         onSecondaryCtaClick={() => console.log('Tour Dates clicked')}
       />
@@ -93,7 +112,8 @@ function BandHomePage() {
                           className="w-full h-full object-cover rounded-lg"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
-                            e.currentTarget.nextElementSibling!.style.display = 'flex';
+                            const nextElement = e.currentTarget.nextElementSibling as HTMLElement;
+                            if (nextElement) nextElement.style.display = 'flex';
                           }}
                         />
                       ) : null}
@@ -259,7 +279,8 @@ function BandHomePage() {
                             className="w-full h-full object-cover rounded-full"
                             onError={(e) => {
                               e.currentTarget.style.display = 'none';
-                              e.currentTarget.nextElementSibling!.style.display = 'flex';
+                              const nextElement = e.currentTarget.nextElementSibling as HTMLElement;
+                              if (nextElement) nextElement.style.display = 'flex';
                             }}
                           />
                         ) : null}
@@ -273,7 +294,7 @@ function BandHomePage() {
                       <p className="text-white/60 text-xs leading-relaxed">{member.style}</p>
                       {member.social_links && (
                         <div className="mt-4 text-xs text-cyan-300">
-                          {Object.keys(member.social_links)[0]}: {Object.values(member.social_links)[0]}
+                          {Object.keys(member.social_links)[0]}: {String(Object.values(member.social_links)[0])}
                         </div>
                       )}
                     </CardContent>
@@ -351,6 +372,88 @@ function BandHomePage() {
                   <Calendar className="h-4 w-4 mr-2" />
                   Book Us
                 </Button>
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* Theme System Showcase */}
+      <section className="py-20 bg-gradient-to-b from-black to-background border-t border-border">
+        <div className="container">
+          <div className="mx-auto max-w-6xl">
+            <ScrollReveal config={{ variant: 'fadeIn', delay: 0.2 }}>
+              <div className="text-center space-y-4 mb-16">
+                <NeonGlowTitle className="text-4xl md:text-6xl font-heading font-bold tracking-tighter">
+                  7-GENRE THEME SYSTEM
+                </NeonGlowTitle>
+                <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+                  Experience our revolutionary theme switching system. Each theme captures the unique essence of different music genres with specialized color palettes, typography, and animations.
+                </p>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal config={{ variant: 'slideUp', delay: 0.4 }}>
+              <div className="bg-card border border-border rounded-xl p-8 mb-12">
+                <ThemeSwitcher showLabels={true} />
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal config={{ variant: 'staggerChildren', stagger: 0.1, delay: 0.6 }}>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground">🎯 Target Market</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">Each theme targets specific music industry segments with authentic visual language and user experience patterns.</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground">🎨 Dynamic Styling</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">CSS custom properties automatically update all components when themes switch, ensuring consistent branding throughout.</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground">⚡ Performance</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">Optimized CSS injection and GSAP animation configurations provide smooth 60fps performance across all themes.</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground">🎵 Genre-Specific</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">From cyberpunk electronic to warm acoustic folk, each theme authentically represents its musical genre.</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground">💼 Commercial Ready</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">Built for client deployment with white-label customization and subscription tier management.</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="text-card-foreground">🔄 Live Switching</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">Instant theme changes with localStorage persistence and system dark mode detection.</p>
+                  </CardContent>
+                </Card>
               </div>
             </ScrollReveal>
           </div>

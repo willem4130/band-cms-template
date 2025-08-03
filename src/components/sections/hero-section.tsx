@@ -124,7 +124,7 @@ export function HeroSection({
               'drop-shadow-lg'
             )}
             style={{
-              fontFamily: themeConfig.fonts.heading,
+              fontFamily: themeConfig.typography.display.family,
             }}
           >
             {title.split(' ').map((word, index) => (
@@ -143,7 +143,7 @@ export function HeroSection({
               ref={descriptionRef}
               className="mx-auto max-w-2xl text-lg text-white/90 sm:text-xl drop-shadow-md"
               style={{
-                fontFamily: themeConfig.fonts.body,
+                fontFamily: themeConfig.typography.primary.family,
               }}
             >
               {description}

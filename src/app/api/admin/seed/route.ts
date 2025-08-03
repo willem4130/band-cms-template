@@ -10,7 +10,7 @@ import { seedFutureNostalgiaData, clearTenantData } from '@/lib/supabase/seed-da
 interface SeedResponse {
   success: boolean
   message: string
-  data?: any
+  data?: Record<string, unknown>
   error?: string
   timestamp: string
 }

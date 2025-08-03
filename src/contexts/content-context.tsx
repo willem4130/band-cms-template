@@ -5,7 +5,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useReducer, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useMemo } from 'react';
 
 // Content State Interface
 export interface ContentState {
@@ -95,50 +95,53 @@ const ContentContext = createContext<{
 export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(contentReducer, initialContentState);
 
-  // Action creators
-  const actions = {
-    selectComponent: useCallback((component: string | null) => {
+  // Action creators (memoized to prevent re-renders)
+  const actions = useMemo(() => ({
+    selectComponent: (component: string | null) => {
       dispatch({ type: 'SELECT_COMPONENT', payload: component });
-    }, []),
+    },
 
-    setEditingContent: useCallback((editing: boolean) => {
+    setEditingContent: (editing: boolean) => {
       dispatch({ type: 'SET_EDITING_CONTENT', payload: editing });
-    }, []),
+    },
 
-    setDraggedItem: useCallback((item: any) => {
+    setDraggedItem: (item: any) => {
       dispatch({ type: 'SET_DRAGGED_ITEM', payload: item });
-    }, []),
+    },
 
-    addToHistory: useCallback((component: string) => {
+    addToHistory: (component: string) => {
       dispatch({ type: 'ADD_TO_HISTORY', payload: component });
-    }, []),
+    },
 
-    clearHistory: useCallback(() => {
+    clearHistory: () => {
       dispatch({ type: 'CLEAR_HISTORY' });
-    }, []),
+    },
 
-    copyToClipboard: useCallback((content: any) => {
+    copyToClipboard: (content: any) => {
       dispatch({ type: 'SET_CLIPBOARD_CONTENT', payload: content });
-    }, []),
+    },
 
-    clearClipboard: useCallback(() => {
+    clearClipboard: () => {
       dispatch({ type: 'CLEAR_CLIPBOARD' });
-    }, []),
+    },
 
     // Composite actions
-    startEditing: useCallback((component: string) => {
+    startEditing: (component: string) => {
       dispatch({ type: 'SELECT_COMPONENT', payload: component });
       dispatch({ type: 'SET_EDITING_CONTENT', payload: true });
-    }, []),
+    },
 
-    stopEditing: useCallback(() => {
+    stopEditing: () => {
       dispatch({ type: 'SET_EDITING_CONTENT', payload: false });
       dispatch({ type: 'SELECT_COMPONENT', payload: null });
-    }, []),
-  };
+    },
+  }), []);
+
+  // Memoize provider value to prevent unnecessary re-renders
+  const value = useMemo(() => ({ state, dispatch, actions }), [state, actions]);
 
   return (
-    <ContentContext.Provider value={{ state, dispatch, actions }}>
+    <ContentContext.Provider value={value}>
       {children}
     </ContentContext.Provider>
   );

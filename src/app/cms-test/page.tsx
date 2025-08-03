@@ -1,14 +1,16 @@
-/**
- * Minimal CMS Test Page - Debug server rendering issues
- */
-
 'use client';
 
-export default function CMSTestPage() {
+import { CMSProvider } from '@/contexts/cms-provider';
+
+export default function CMSTest() {
   return (
     <div className="min-h-screen bg-black text-white p-8">
-      <h1 className="text-2xl font-bold">CMS Test Page</h1>
-      <p>If you can see this, the basic page rendering works.</p>
+      <h1 className="text-4xl font-bold text-center">CMS Provider Test</h1>
+      <CMSProvider>
+        <div className="text-center mt-4">
+          <p>CMS Provider loaded successfully</p>
+        </div>
+      </CMSProvider>
     </div>
   );
 }

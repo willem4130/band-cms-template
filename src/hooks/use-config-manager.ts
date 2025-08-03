@@ -199,8 +199,8 @@ export function useConfigManager(tenantSlug: string) {
       ]);
 
       // Update state with loaded data
-      if (bandResponse.success) setBandData(bandResponse.data);
-      if (membersResponse.success) setBandMembers(membersResponse.data);
+      if (bandResponse.success) setBandData(bandResponse.data || null);
+      if (membersResponse.success) setBandMembers(membersResponse.data || []);
       if (themesResponse.success) setThemes(themesResponse.data.themes || []);
       if (componentsResponse.success) setComponents(componentsResponse.data.configurations || []);
       if (effectsResponse.success) setEffects(effectsResponse.data.configurations || []);
@@ -223,7 +223,7 @@ export function useConfigManager(tenantSlug: string) {
     try {
       const response = await configService.updateBandData(updates);
       if (response.success) {
-        setBandData(response.data);
+        setBandData(response.data || null);
         setUnsavedChanges(true);
         return response.data;
       } else {
@@ -245,7 +245,7 @@ export function useConfigManager(tenantSlug: string) {
     try {
       const response = await configService.createBandMember(member);
       if (response.success) {
-        setBandMembers([...bandMembers, response.data]);
+        if (response.data) setBandMembers([...bandMembers, response.data]);
         setUnsavedChanges(true);
         return response.data;
       } else {
@@ -266,7 +266,7 @@ export function useConfigManager(tenantSlug: string) {
     try {
       const response = await configService.updateBandMember(memberId, updates);
       if (response.success) {
-        const updatedMembers = bandMembers.map(m => m.id === memberId ? response.data : m);
+        const updatedMembers = bandMembers.map(m => m.id === memberId ? (response.data || m) : m);
         setBandMembers(updatedMembers);
         setUnsavedChanges(true);
         return response.data;
@@ -317,7 +317,7 @@ export function useConfigManager(tenantSlug: string) {
         const themesResponse = await configService.getThemes();
         if (themesResponse.success) {
           setThemes(themesResponse.data.themes || []);
-          setActiveTheme(response.data.id);
+          if (response.data) setActiveTheme(response.data.id);
           setUnsavedChanges(true);
         }
         return response.data;
@@ -389,7 +389,7 @@ export function useConfigManager(tenantSlug: string) {
       const response = await configService.updateGlobalEffects(config);
       if (response.success) {
         const updatedEffects = effects.filter(e => e.component !== 'global');
-        setEffects([response.data, ...updatedEffects]);
+        if (response.data) setEffects([response.data, ...updatedEffects]);
         setUnsavedChanges(true);
         return response.data;
       } else {
@@ -416,12 +416,14 @@ export function useConfigManager(tenantSlug: string) {
           c.component === component && c.variant === variant && c.section === section
         );
         
-        if (existingIndex >= 0) {
-          const updatedComponents = [...components];
-          updatedComponents[existingIndex] = response.data;
-          setComponents(updatedComponents);
-        } else {
-          setComponents([...components, response.data]);
+        if (response.data) {
+          if (existingIndex >= 0) {
+            const updatedComponents = [...components];
+            updatedComponents[existingIndex] = response.data;
+            setComponents(updatedComponents);
+          } else {
+            setComponents([...components, response.data]);
+          }
         }
         
         setUnsavedChanges(true);

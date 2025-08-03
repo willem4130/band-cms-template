@@ -74,7 +74,7 @@ export function GSAPHero({
   const scrollIndicatorRef = useRef<HTMLDivElement>(null);
   
   // Animation timeline
-  const timelineRef = useRef<gsap.core.Timeline>();
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
   // Select background image based on genre
   const getBackgroundImage = () => {
@@ -105,7 +105,7 @@ export function GSAPHero({
       });
 
       // Get genre-specific animation settings
-      const genreConfig = GSAP_CONFIG.genres[genre] || GSAP_CONFIG.genres.neutral;
+      const genreConfig = (GSAP_CONFIG.genres as any)[genre] || GSAP_CONFIG.genres.neutral;
       const intensity = animationIntensity;
 
       // Elements for animation
@@ -281,12 +281,10 @@ export function GSAPHero({
               // Genre-specific styling
               genre === 'rock' && 'text-shadow-lg font-black',
               genre === 'electronic' && 'bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent',
-              genre === 'jazz' && 'font-serif italic',
-              genre === 'classical' && 'font-serif tracking-wide',
               genre === 'pop' && 'font-bold bg-gradient-to-r from-pink-400 to-yellow-400 bg-clip-text text-transparent'
             )}
             style={{
-              fontFamily: themeConfig.fonts.heading,
+              fontFamily: (themeConfig as any).fonts?.heading,
               opacity: 0, // Initial state for GSAP
             }}
           >
@@ -294,12 +292,9 @@ export function GSAPHero({
               <span
                 key={index}
                 className={cn(
-                  index === title.split(' ').length - 1 && genre === 'neutral' ? 'text-primary' : '',
                   // Genre-specific word highlighting
                   index === title.split(' ').length - 1 && genre === 'rock' ? 'text-red-500' : '',
                   index === title.split(' ').length - 1 && genre === 'electronic' ? 'text-cyan-400' : '',
-                  index === title.split(' ').length - 1 && genre === 'jazz' ? 'text-amber-400' : '',
-                  index === title.split(' ').length - 1 && genre === 'classical' ? 'text-purple-300' : '',
                   index === title.split(' ').length - 1 && genre === 'pop' ? 'text-pink-400' : ''
                 )}
               >
@@ -314,7 +309,7 @@ export function GSAPHero({
               ref={descriptionRef}
               className="mx-auto max-w-2xl text-lg text-white/90 sm:text-xl drop-shadow-md"
               style={{
-                fontFamily: themeConfig.fonts.body,
+                fontFamily: (themeConfig as any).fonts?.body,
                 opacity: 0, // Initial state for GSAP
               }}
             >
@@ -362,8 +357,6 @@ export function GSAPHero({
                 // Genre-specific CTA styling
                 genre === 'rock' && 'bg-red-600 hover:bg-red-700 shadow-lg shadow-red-900/50',
                 genre === 'electronic' && 'bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-600 hover:to-purple-600',
-                genre === 'jazz' && 'bg-amber-600 hover:bg-amber-700',
-                genre === 'classical' && 'bg-purple-600 hover:bg-purple-700',
                 genre === 'pop' && 'bg-gradient-to-r from-pink-500 to-yellow-500 hover:from-pink-600 hover:to-yellow-600'
               )}
               onClick={onCtaClick}

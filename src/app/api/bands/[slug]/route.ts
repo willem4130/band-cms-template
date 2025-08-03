@@ -5,20 +5,10 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@/lib/supabase/client'
 import { bandQueries } from '@/lib/supabase/queries'
 
-// Types for the API response
-interface BandApiResponse {
-  success: boolean
-  data?: any
-  error?: string
-  cached?: boolean
-  timestamp?: string
-}
-
 // Cache implementation for server-side caching
-const cache = new Map<string, { data: any; timestamp: number; ttl: number }>()
+const cache = new Map<string, { data: Record<string, unknown>; timestamp: number; ttl: number }>()
 const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 
 function getCachedData(key: string) {
@@ -33,7 +23,7 @@ function getCachedData(key: string) {
   return cached.data
 }
 
-function setCachedData(key: string, data: any, ttl: number = CACHE_TTL) {
+function setCachedData(key: string, data: Record<string, unknown>, ttl: number = CACHE_TTL) {
   cache.set(key, {
     data,
     timestamp: Date.now(),
@@ -43,10 +33,11 @@ function setCachedData(key: string, data: any, ttl: number = CACHE_TTL) {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   const startTime = Date.now()
-  const { slug } = params
+  const resolvedParams = await params
+  const { slug } = resolvedParams
 
   try {
     // Validate slug parameter

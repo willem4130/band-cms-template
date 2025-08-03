@@ -14,8 +14,8 @@ declare global {
 // Database configuration options
 const databaseConfig = {
   log: process.env.NODE_ENV === 'development'
-    ? ['query', 'error', 'warn'] as const
-    : ['error'] as const,
+    ? ['query', 'error', 'warn'] as ('query' | 'error' | 'warn')[]
+    : ['error'] as ('error')[],
   
   errorFormat: 'pretty' as const,
 };
@@ -89,7 +89,7 @@ export async function checkDatabaseHealth(): Promise<boolean> {
 export async function withTransaction<T>(
   fn: (tx: PrismaClient) => Promise<T>
 ): Promise<T> {
-  return await db.$transaction(fn, {
+  return await db.$transaction(fn as any, {
     maxWait: 5000, // 5 seconds
     timeout: 30000, // 30 seconds
   });

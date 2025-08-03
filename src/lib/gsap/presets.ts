@@ -16,7 +16,8 @@ const entrancePresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'intersection', threshold: 0.2, once: true },
       from: { opacity: 0, y: 30 },
-      to: { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' },
+      to: { opacity: 1, y: 0 },
+      timeline: { duration: 0.8, ease: 'power2.out' },
     },
     preview: { duration: 0.8 },
     performance: { impact: 'low', compatibility: ['all'] },
@@ -29,7 +30,8 @@ const entrancePresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'intersection', threshold: 0.2, once: true },
       from: { opacity: 0, x: -100 },
-      to: { opacity: 1, x: 0, duration: 0.8, ease: 'power2.out' },
+      to: { opacity: 1, x: 0 },
+      timeline: { duration: 0.8, ease: 'power2.out' },
     },
     preview: { duration: 0.8 },
     performance: { impact: 'low', compatibility: ['all'] },
@@ -42,7 +44,8 @@ const entrancePresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'intersection', threshold: 0.2, once: true },
       from: { opacity: 0, scale: 0.8 },
-      to: { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.7)' },
+      to: { opacity: 1, scale: 1 },
+      timeline: { duration: 0.6, ease: 'back.out(1.7)' },
     },
     preview: { duration: 0.6 },
     performance: { impact: 'low', compatibility: ['all'] },
@@ -56,8 +59,10 @@ const entrancePresets: AnimationPreset[] = [
       trigger: { type: 'intersection', threshold: 0.2, once: true },
       children: '> *',
       from: { opacity: 0, y: 30 },
-      to: { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' },
+      to: { opacity: 1, y: 0 },
       timeline: {
+        duration: 0.6,
+        ease: 'power2.out',
         stagger: { each: 0.1, from: 'start' },
       },
     },
@@ -82,7 +87,9 @@ const rockPresets: AnimationPreset[] = [
         opacity: 1, 
         scale: 1, 
         rotationX: 0, 
-        skewY: 0,
+        skewY: 0
+      },
+      timeline: {
         duration: 0.8, 
         ease: 'back.out(1.7)' 
       },
@@ -102,7 +109,9 @@ const rockPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         y: 0, 
-        skewY: 0,
+        skewY: 0
+      },
+      timeline: {
         duration: 0.6, 
         ease: 'power3.out' 
       },
@@ -129,7 +138,9 @@ const electronicPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         x: 0, 
-        filter: 'blur(0px) hue-rotate(0deg)',
+        filter: 'blur(0px) hue-rotate(0deg)'
+      },
+      timeline: {
         duration: 1.2, 
         ease: 'elastic.out(1, 0.3)' 
       },
@@ -149,7 +160,9 @@ const electronicPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         scale: 1, 
-        rotationY: 0,
+        rotationY: 0
+      },
+      timeline: {
         duration: 1.5, 
         ease: 'elastic.out(1, 0.5)' 
       },
@@ -176,7 +189,9 @@ const jazzPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         y: 0, 
-        filter: 'sepia(0%)',
+        filter: 'sepia(0%)'
+      },
+      timeline: {
         duration: 1.5, 
         ease: 'power1.inOut' 
       },
@@ -196,7 +211,9 @@ const jazzPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         x: 0, 
-        skewX: 0,
+        skewX: 0
+      },
+      timeline: {
         duration: 2.0, 
         ease: 'power2.inOut' 
       },
@@ -218,7 +235,9 @@ const classicalPresets: AnimationPreset[] = [
       from: { opacity: 0, y: -10 },
       to: { 
         opacity: 1, 
-        y: 0,
+        y: 0
+      },
+      timeline: {
         duration: 2.0, 
         ease: 'power2.inOut' 
       },
@@ -242,7 +261,9 @@ const classicalPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         y: 0, 
-        letterSpacing: '0.05em',
+        letterSpacing: '0.05em'
+      },
+      timeline: {
         duration: 2.5, 
         ease: 'power2.inOut' 
       },
@@ -265,7 +286,9 @@ const popPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         scale: 1, 
-        rotation: 0,
+        rotation: 0
+      },
+      timeline: {
         duration: 0.8, 
         ease: 'back.out(1.7)' 
       },
@@ -289,7 +312,9 @@ const popPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         y: 0, 
-        filter: 'saturate(100%)',
+        filter: 'saturate(100%)'
+      },
+      timeline: {
         duration: 1.0, 
         ease: 'bounce.out' 
       },
@@ -384,7 +409,9 @@ const hoverPresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'hover' },
       to: { 
-        scale: 1.05, 
+        scale: 1.05
+      },
+      timeline: {
         duration: 0.3, 
         ease: 'power2.out' 
       },
@@ -401,7 +428,9 @@ const hoverPresets: AnimationPreset[] = [
       trigger: { type: 'hover' },
       to: { 
         y: -10, 
-        boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
+        filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.3))'
+      },
+      timeline: {
         duration: 0.3, 
         ease: 'power2.out' 
       },
@@ -417,7 +446,9 @@ const hoverPresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'hover' },
       to: { 
-        filter: 'brightness(1.2) saturate(1.3)',
+        filter: 'brightness(1.2) saturate(1.3)'
+      },
+      timeline: {
         duration: 0.3, 
         ease: 'power2.out' 
       },
@@ -438,7 +469,9 @@ const attentionPresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'load', delay: 1 },
       to: { 
-        scale: 1.05,
+        scale: 1.05
+      },
+      timeline: {
         duration: 1,
         ease: 'power2.inOut',
         yoyo: true,
@@ -456,7 +489,9 @@ const attentionPresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'manual' },
       to: { 
-        x: 10,
+        x: 10
+      },
+      timeline: {
         duration: 0.1,
         ease: 'power2.inOut',
         yoyo: true,
@@ -474,7 +509,9 @@ const attentionPresets: AnimationPreset[] = [
     config: {
       trigger: { type: 'load', delay: 2 },
       to: { 
-        boxShadow: '0 0 20px rgba(255, 0, 128, 0.8)',
+        filter: 'drop-shadow(0 0 20px rgba(255, 0, 128, 0.8))'
+      },
+      timeline: {
         duration: 1.5,
         ease: 'power2.inOut',
         yoyo: true,
@@ -500,11 +537,11 @@ const heroPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         y: 0, 
-        scale: 1,
-        duration: 1.2, 
-        ease: 'power3.out' 
+        scale: 1
       },
       timeline: {
+        duration: 1.2, 
+        ease: 'power3.out',
         stagger: { each: 0.2, from: 'start' },
       },
     },
@@ -523,11 +560,11 @@ const heroPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         y: 0, 
-        scale: 1,
-        duration: 0.6, 
-        ease: 'back.out(1.7)' 
+        scale: 1
       },
       timeline: {
+        duration: 0.6, 
+        ease: 'back.out(1.7)',
         stagger: { each: 0.15, from: 'start' },
       },
     },
@@ -549,11 +586,11 @@ const galleryPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         y: 0, 
-        scale: 1,
-        duration: 0.8, 
-        ease: 'power2.out' 
+        scale: 1
       },
       timeline: {
+        duration: 0.8, 
+        ease: 'power2.out',
         stagger: { each: 0.1, from: 'start' },
       },
     },
@@ -572,11 +609,11 @@ const galleryPresets: AnimationPreset[] = [
       to: { 
         opacity: 1, 
         scale: 1, 
-        rotation: 0,
-        duration: 0.6, 
-        ease: 'back.out(1.4)' 
+        rotation: 0
       },
       timeline: {
+        duration: 0.6, 
+        ease: 'back.out(1.4)',
         stagger: { each: 0.08, from: 'random' },
       },
     },

@@ -1,12 +1,14 @@
+'use client';
+
 /**
  * Admin CMS Page
  * Entry point for the CMS from the admin section
  */
 
-'use client';
+// Force dynamic rendering for this admin page
+export const dynamic = 'force-dynamic';
 
 import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { CMSProvider } from '@/contexts/cms-provider';
 import { CMSIntegration } from '@/components/cms/cms-integration';
 import { Toaster } from '@/components/ui/toaster';

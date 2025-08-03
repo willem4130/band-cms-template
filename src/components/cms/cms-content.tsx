@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { 
   BarChart3,
   Activity,
@@ -288,10 +288,10 @@ function ComingSoonView({ title, description, icon: Icon }: {
 }
 
 export function CMSContent() {
-  const { state } = useCMS();
+  const { activeView } = useCMS();
 
   const renderView = () => {
-    switch (state.activeView) {
+    switch (activeView) {
       case 'dashboard':
         return <DashboardView />;
       
@@ -369,7 +369,7 @@ export function CMSContent() {
   return (
     <div className="flex-1 overflow-auto" data-testid="cms-content">
       <div className="p-6">
-        <AnimatePresence mode="wait" key={state.activeView}>
+        <AnimatePresence mode="wait" key={activeView}>
           {renderView()}
         </AnimatePresence>
       </div>

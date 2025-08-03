@@ -34,12 +34,13 @@ const querySchema = z.object({
 // GET /api/cms/pages/[id] - Get single page
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
 
     const page = await db.page.findFirst({
       where: {
@@ -81,7 +82,7 @@ export async function GET(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.errors },
+        { success: false, error: 'Invalid parameters', details: error.issues },
         { status: 400 }
       );
     }
@@ -96,12 +97,13 @@ export async function GET(
 // PUT /api/cms/pages/[id] - Update page
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
     const body = await request.json();
     const data = updatePageSchema.parse(body);
 
@@ -184,7 +186,7 @@ export async function PUT(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.errors },
+        { success: false, error: 'Invalid request data', details: error.issues },
         { status: 400 }
       );
     }
@@ -199,12 +201,13 @@ export async function PUT(
 // DELETE /api/cms/pages/[id] - Delete page
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
 
     // Check if page exists and belongs to tenant
     const existingPage = await db.page.findFirst({
@@ -235,7 +238,7 @@ export async function DELETE(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.errors },
+        { success: false, error: 'Invalid parameters', details: error.issues },
         { status: 400 }
       );
     }
@@ -250,12 +253,13 @@ export async function DELETE(
 // PATCH /api/cms/pages/[id] - Partial update (useful for quick operations)
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
-    const { id } = paramsSchema.parse(params);
+    const { id } = paramsSchema.parse(resolvedParams);
     const body = await request.json();
 
     // Allow only specific quick updates
@@ -323,7 +327,7 @@ export async function PATCH(
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid parameters', details: error.errors },
+        { success: false, error: 'Invalid parameters', details: error.issues },
         { status: 400 }
       );
     }

@@ -61,7 +61,7 @@ interface ScrollRevealProps {
   children: React.ReactNode;
   config?: ScrollRevealConfig;
   className?: string;
-  as?: keyof JSX.IntrinsicElements;
+  as?: React.ElementType;
   threshold?: number;
   rootMargin?: string;
   disabled?: boolean;
@@ -428,7 +428,6 @@ export function ScrollRevealBatch({
 
     // Use ScrollTrigger.batch for performance
     ScrollTrigger.batch(itemSelector, {
-      trigger: containerRef.current,
       start,
       onEnter: (elements) => {
         gsap.fromTo(elements,
@@ -477,7 +476,7 @@ export function useScrollReveal(config: ScrollRevealConfig = {}) {
     const variant = finalConfig.variant || 'fadeIn';
     const variantConfig = variantConfigs[variant];
     
-    return scrollAnimations.createScrollReveal(elementRef.current, {
+    return scrollAnimations.createScrollReveal(elementRef.current ? [elementRef.current] : [], {
       ...variantConfig,
       ...finalConfig
     });

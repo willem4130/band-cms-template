@@ -550,7 +550,7 @@ export async function clearTenantData(tenantSlug: string) {
 
     for (const table of tables) {
       const { error } = await supabase
-        .from(table)
+        .from(table as any)
         .delete()
         .eq(table === 'bands' ? 'tenant_slug' : 'band_id', table === 'bands' ? tenantSlug : band.id)
 

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useTheme } from '@/components/layout/theme-provider';
-import { MusicGenre, getAllThemes } from '@/lib/themes/theme-config';
+import { getAllThemes } from '@/lib/themes/theme-definitions';
 
 interface ThemeSelectorProps {
   className?: string;
@@ -20,7 +20,7 @@ export function ThemeSelector({
   compact = false 
 }: ThemeSelectorProps) {
   const [mounted, setMounted] = useState(false);
-  const { genre, isDark, setGenre, toggleDarkMode, themeConfig } = useTheme();
+  const { genre, isDark, setThemeId, toggleDarkMode, themeConfig } = useTheme();
   const themes = getAllThemes();
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export function ThemeSelector({
         
         <select
           value={genre}
-          onChange={(e) => setGenre(e.target.value as MusicGenre)}
+          onChange={(e) => setThemeId(e.target.value as any)}
           className="px-3 py-1 text-sm border rounded-md bg-background text-foreground border-border"
         >
           {themes.map((theme) => (
@@ -110,7 +110,7 @@ export function ThemeSelector({
             {themes.map((theme) => (
               <button
                 key={theme.id}
-                onClick={() => setGenre(theme.id)}
+                onClick={() => setThemeId(theme.id)}
                 className={`
                   relative p-4 text-left rounded-lg border-2 transition-all duration-200 hover:shadow-md
                   ${genre === theme.id 
@@ -126,12 +126,12 @@ export function ThemeSelector({
                       {theme.description}
                     </div>
                     <div className="flex flex-wrap gap-1 mt-2">
-                      {theme.characteristics.slice(0, 2).map((char) => (
+                      {theme.mood.slice(0, 2).map((mood) => (
                         <span
-                          key={char}
+                          key={mood}
                           className="inline-flex px-2 py-0.5 text-xs rounded-full bg-secondary text-secondary-foreground"
                         >
-                          {char}
+                          {mood}
                         </span>
                       ))}
                     </div>
@@ -146,17 +146,17 @@ export function ThemeSelector({
                 <div className="flex gap-1 mt-3">
                   <div 
                     className="w-4 h-4 rounded-full border border-border/50"
-                    style={{ backgroundColor: theme.primaryColor }}
+                    style={{ backgroundColor: theme.colors.primary }}
                     title="Primary Color"
                   />
                   <div 
                     className="w-4 h-4 rounded-full border border-border/50"
-                    style={{ backgroundColor: theme.accentColor }}
+                    style={{ backgroundColor: theme.colors.accent }}
                     title="Accent Color"
                   />
                   <div 
                     className="w-4 h-4 rounded-full border border-border/50"
-                    style={{ backgroundColor: theme.backgroundColor }}
+                    style={{ backgroundColor: theme.colors.background.primary }}
                     title="Background Color"
                   />
                 </div>
@@ -174,12 +174,12 @@ export function ThemeSelector({
             {themeConfig.description}
           </div>
           <div className="flex flex-wrap gap-1 mt-2">
-            {themeConfig.characteristics.map((char) => (
+            {themeConfig.mood.map((mood) => (
               <span
-                key={char}
+                key={mood}
                 className="inline-flex px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary"
               >
-                {char}
+                {mood}
               </span>
             ))}
           </div>

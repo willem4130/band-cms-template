@@ -1,3 +1,6 @@
+/* Unified Theme System */
+@import '../components/theme/theme-globals.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

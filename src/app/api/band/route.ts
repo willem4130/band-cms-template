@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
 
 const prisma = new PrismaClient();
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Build include object based on query params
-    const includeOptions: any = {};
+    const includeOptions: Record<string, unknown> = {};
     if (include.includes('members')) includeOptions.members = { where: { isActive: true }, orderBy: { sortOrder: 'asc' } };
     if (include.includes('albums')) {
       includeOptions.albums = {
@@ -119,13 +119,20 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // Convert genre array to string if present
+    const updateData: any = {
+      ...validatedData,
+      updatedAt: new Date()
+    };
+    
+    if (validatedData.genre) {
+      updateData.genre = validatedData.genre.join(', ');
+    }
+
     // Update band
     const updatedBand = await prisma.band.update({
       where: { id: tenant.band.id },
-      data: {
-        ...validatedData,
-        updatedAt: new Date()
-      },
+      data: updateData,
       include: {
         members: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } },
         albums: { where: { isPublished: true }, orderBy: { sortOrder: 'asc' } },
@@ -143,7 +150,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }

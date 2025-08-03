@@ -65,7 +65,7 @@ interface SplitTextProps {
   children: string;
   config?: SplitTextConfig;
   className?: string;
-  as?: keyof JSX.IntrinsicElements;
+  as?: React.ElementType;
   style?: React.CSSProperties;
   onComplete?: () => void;
   onStart?: () => void;

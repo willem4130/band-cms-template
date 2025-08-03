@@ -244,8 +244,6 @@ export function GallerySection({
                       selectedCategory === category.id && [
                         genre === 'rock' && 'bg-red-600 hover:bg-red-700',
                         genre === 'electronic' && 'bg-gradient-to-r from-cyan-500 to-purple-500',
-                        genre === 'jazz' && 'bg-amber-600 hover:bg-amber-700',
-                        genre === 'classical' && 'bg-purple-600 hover:bg-purple-700',
                         genre === 'pop' && 'bg-gradient-to-r from-pink-500 to-yellow-500'
                       ]
                     )}

@@ -129,7 +129,7 @@ const rockIndustrialPreset: CustomizationPreset = {
     name: 'Main Hero',
     genre: 'rock',
     layout: 'asymmetric',
-    intensity: 'extreme',
+    intensity: 'high',
     colorVariation: 'monochrome',
     backgroundType: 'video',
     contentDensity: 'minimal'
@@ -143,7 +143,7 @@ const rockIndustrialPreset: CustomizationPreset = {
       size: 'xl',
       shape: 'square',
       effects: 'glow',
-      intensity: 'extreme',
+      intensity: 'high',
       text: 'Enter The Machine'
     },
     secondary: {
@@ -210,7 +210,7 @@ const rockIndustrialPreset: CustomizationPreset = {
       name: 'Entrance Animation',
       genre: 'rock',
       type: 'rotateIn',
-      intensity: 'extreme',
+      intensity: 'high',
       trigger: 'scroll',
       performance: 'full',
       stagger: 'dramatic'
@@ -266,7 +266,7 @@ const electronicNeonPreset: CustomizationPreset = {
       size: 'default',
       shape: 'default',
       effects: 'shimmer',
-      intensity: 'extreme',
+      intensity: 'high',
       text: 'Download'
     }
   },
@@ -332,7 +332,7 @@ const electronicNeonPreset: CustomizationPreset = {
       name: 'Hover Animation',
       genre: 'electronic',
       type: 'glow',
-      intensity: 'extreme',
+      intensity: 'high',
       trigger: 'hover',
       performance: 'gsap',
       stagger: 'none'
@@ -443,7 +443,7 @@ const electronicMinimalPreset: CustomizationPreset = {
       name: 'Hover Animation',
       genre: 'electronic',
       type: 'lift',
-      intensity: 'minimal',
+      intensity: 'subtle',
       trigger: 'hover',
       performance: 'css',
       stagger: 'none'
@@ -555,7 +555,7 @@ const jazzElegantPreset: CustomizationPreset = {
       name: 'Hover Animation',
       genre: 'jazz',
       type: 'lift',
-      intensity: 'minimal',
+      intensity: 'subtle',
       trigger: 'hover',
       performance: 'css',
       stagger: 'none'
@@ -601,7 +601,7 @@ const classicalRefinedPreset: CustomizationPreset = {
       size: 'default',
       shape: 'default',
       effects: 'none',
-      intensity: 'minimal',
+      intensity: 'subtle',
       text: 'Repertoire'
     }
   },
@@ -657,7 +657,7 @@ const classicalRefinedPreset: CustomizationPreset = {
       name: 'Entrance Animation',
       genre: 'classical',
       type: 'fadeIn',
-      intensity: 'minimal',
+      intensity: 'subtle',
       trigger: 'scroll',
       performance: 'css',
       stagger: 'dramatic'
@@ -667,7 +667,7 @@ const classicalRefinedPreset: CustomizationPreset = {
       name: 'Hover Animation',
       genre: 'classical',
       type: 'lift',
-      intensity: 'minimal',
+      intensity: 'subtle',
       trigger: 'hover',
       performance: 'css',
       stagger: 'none'
@@ -713,7 +713,7 @@ const popVibrantPreset: CustomizationPreset = {
       size: 'lg',
       shape: 'pill',
       effects: 'bounce',
-      intensity: 'extreme',
+      intensity: 'high',
       text: 'Follow'
     }
   },
@@ -769,7 +769,7 @@ const popVibrantPreset: CustomizationPreset = {
       name: 'Entrance Animation',
       genre: 'pop',
       type: 'scaleIn',
-      intensity: 'extreme',
+      intensity: 'high',
       trigger: 'scroll',
       performance: 'gsap',
       stagger: 'fast'

@@ -45,7 +45,7 @@ export function GSAPSection({
 }: GSAPSectionProps) {
   const { genre } = useTheme();
   const sectionRef = useRef<HTMLDivElement>(null);
-  const timelineRef = useRef<gsap.core.Timeline>();
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -57,7 +57,7 @@ export function GSAPSection({
       }
 
       // Get genre-specific settings
-      const genreConfig = GSAP_CONFIG.genres[genre] || GSAP_CONFIG.genres.neutral;
+      const genreConfig = (GSAP_CONFIG.genres as any)[genre] || GSAP_CONFIG.genres.neutral;
       const animationDuration = duration || genreConfig.duration;
 
       // Get all animatable children

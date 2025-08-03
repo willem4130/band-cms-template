@@ -102,24 +102,44 @@ export const genreEffectConfigs: Record<MusicGenre, Partial<EffectsConfig>> = {
       colors: [NEON_VOLTAGE_COLORS.primary.electricCyan, NEON_VOLTAGE_COLORS.primary.voltPurple, NEON_VOLTAGE_COLORS.accent.synthBlue],
       intensity: 'high',
       animationDuration: 6,
-      blendMode: 'screen'
+      blendMode: 'screen',
+      gradientCount: 3,
+      waveAmplitude: 20,
+      waveFrequency: 0.02,
+      enabled: true,
+      speed: 1.5
     },
     magnetic: {
       intensity: 'high',
       magneticStrength: 0.4,
       scaleFactor: 1.1,
-      rotationIntensity: 3
+      rotationIntensity: 3,
+      attractionRadius: 150,
+      returnSpeed: 0.3,
+      enabled: true,
+      speed: 1.0
     },
     wavyText: {
       intensity: 'high',
       waveAmplitude: 15,
       animationSpeed: 3,
-      rotationRange: 8
+      rotationRange: 8,
+      waveFrequency: 0.1,
+      staggerDelay: 0.05,
+      enabled: true,
+      speed: 1.0
     },
     particles: {
       particleCount: 75,
       shapes: ['circle', 'diamond'],
-      colors: [NEON_VOLTAGE_COLORS.primary.electricCyan, NEON_VOLTAGE_COLORS.primary.voltPurple]
+      colors: [NEON_VOLTAGE_COLORS.primary.electricCyan, NEON_VOLTAGE_COLORS.primary.voltPurple],
+      particleSize: { min: 3, max: 6 },
+      floatRange: 30,
+      rotationSpeed: 2,
+      fadeInOut: true,
+      enabled: true,
+      speed: 1.2,
+      intensity: 'high'
     }
   },
   
@@ -128,24 +148,44 @@ export const genreEffectConfigs: Record<MusicGenre, Partial<EffectsConfig>> = {
       colors: ['#FF0000', '#FF4500', '#FFD700'],
       intensity: 'high',
       animationDuration: 4,
-      blendMode: 'multiply'
+      blendMode: 'multiply',
+      gradientCount: 3,
+      waveAmplitude: 25,
+      waveFrequency: 0.03,
+      enabled: true,
+      speed: 1.8
     },
     magnetic: {
       intensity: 'high',
       magneticStrength: 0.5,
       scaleFactor: 1.15,
-      rotationIntensity: 5
+      rotationIntensity: 5,
+      attractionRadius: 180,
+      returnSpeed: 0.4,
+      enabled: true,
+      speed: 1.3
     },
     wavyText: {
       intensity: 'medium',
       waveAmplitude: 8,
       animationSpeed: 2,
-      rotationRange: 3
+      rotationRange: 3,
+      waveFrequency: 0.08,
+      staggerDelay: 0.03,
+      enabled: true,
+      speed: 0.8
     },
     particles: {
       particleCount: 40,
       shapes: ['square', 'diamond'],
-      colors: ['#FF0000', '#FF4500']
+      colors: ['#FF0000', '#FF4500'],
+      particleSize: { min: 2, max: 5 },
+      floatRange: 25,
+      rotationSpeed: 1.5,
+      fadeInOut: true,
+      enabled: true,
+      speed: 1.0,
+      intensity: 'medium'
     }
   },
 
@@ -154,24 +194,44 @@ export const genreEffectConfigs: Record<MusicGenre, Partial<EffectsConfig>> = {
       colors: ['#FF69B4', '#00CED1', '#FFD700'],
       intensity: 'medium',
       animationDuration: 10,
-      blendMode: 'overlay'
+      blendMode: 'overlay',
+      gradientCount: 3,
+      waveAmplitude: 15,
+      waveFrequency: 0.025,
+      enabled: true,
+      speed: 1.2
     },
     magnetic: {
       intensity: 'medium',
       magneticStrength: 0.25,
       scaleFactor: 1.08,
-      rotationIntensity: 2
+      rotationIntensity: 2,
+      attractionRadius: 120,
+      returnSpeed: 0.25,
+      enabled: true,
+      speed: 0.9
     },
     wavyText: {
       intensity: 'medium',
       waveAmplitude: 12,
       animationSpeed: 1.5,
-      rotationRange: 6
+      rotationRange: 6,
+      waveFrequency: 0.09,
+      staggerDelay: 0.04,
+      enabled: true,
+      speed: 1.1
     },
     particles: {
       particleCount: 60,
       shapes: ['circle'],
-      colors: ['#FF69B4', '#00CED1', '#FFD700']
+      colors: ['#FF69B4', '#00CED1', '#FFD700'],
+      particleSize: { min: 3, max: 7 },
+      floatRange: 35,
+      rotationSpeed: 1.8,
+      fadeInOut: true,
+      enabled: true,
+      speed: 1.1,
+      intensity: 'medium'
     }
   },
 
@@ -180,24 +240,44 @@ export const genreEffectConfigs: Record<MusicGenre, Partial<EffectsConfig>> = {
       colors: ['#DAA520', '#CD853F', '#DEB887'],
       intensity: 'low',
       animationDuration: 15,
-      blendMode: 'soft-light'
+      blendMode: 'soft-light',
+      gradientCount: 3,
+      waveAmplitude: 8,
+      waveFrequency: 0.015,
+      enabled: true,
+      speed: 0.7
     },
     magnetic: {
       intensity: 'low',
       magneticStrength: 0.15,
       scaleFactor: 1.03,
-      rotationIntensity: 1
+      rotationIntensity: 1,
+      attractionRadius: 80,
+      returnSpeed: 0.15,
+      enabled: true,
+      speed: 0.6
     },
     wavyText: {
       intensity: 'low',
       waveAmplitude: 5,
       animationSpeed: 0.8,
-      rotationRange: 2
+      rotationRange: 2,
+      waveFrequency: 0.05,
+      staggerDelay: 0.02,
+      enabled: true,
+      speed: 0.7
     },
     particles: {
       particleCount: 20,
       shapes: ['circle'],
-      colors: ['#DAA520', '#CD853F']
+      colors: ['#DAA520', '#CD853F'],
+      particleSize: { min: 2, max: 4 },
+      floatRange: 15,
+      rotationSpeed: 0.8,
+      fadeInOut: true,
+      enabled: true,
+      speed: 0.6,
+      intensity: 'low'
     }
   },
 
@@ -206,24 +286,44 @@ export const genreEffectConfigs: Record<MusicGenre, Partial<EffectsConfig>> = {
       colors: ['#800080', '#4B0082', '#9370DB'],
       intensity: 'low',
       animationDuration: 20,
-      blendMode: 'normal'
+      blendMode: 'normal',
+      gradientCount: 3,
+      waveAmplitude: 5,
+      waveFrequency: 0.01,
+      enabled: true,
+      speed: 0.5
     },
     magnetic: {
       intensity: 'low',
       magneticStrength: 0.1,
       scaleFactor: 1.02,
-      rotationIntensity: 0.5
+      rotationIntensity: 0.5,
+      attractionRadius: 60,
+      returnSpeed: 0.1,
+      enabled: true,
+      speed: 0.4
     },
     wavyText: {
       intensity: 'low',
       waveAmplitude: 3,
       animationSpeed: 0.5,
-      rotationRange: 1
+      rotationRange: 1,
+      waveFrequency: 0.03,
+      staggerDelay: 0.01,
+      enabled: true,
+      speed: 0.5
     },
     particles: {
       particleCount: 15,
       shapes: ['circle'],
-      colors: ['#800080', '#9370DB']
+      colors: ['#800080', '#9370DB'],
+      particleSize: { min: 1, max: 3 },
+      floatRange: 10,
+      rotationSpeed: 0.5,
+      fadeInOut: true,
+      enabled: true,
+      speed: 0.4,
+      intensity: 'low'
     }
   },
 

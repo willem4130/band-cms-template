@@ -9,7 +9,7 @@ import React from 'react';
 // Test 1: Just the CriticalErrorBoundary
 import { CriticalErrorBoundary } from '@/components/error/error-boundary';
 // Test 2: Add CMSProvider
-import { CMSProvider } from '@/contexts/cms-context';
+import { CMSProvider } from '@/contexts/cms-provider';
 // Test 3: Add CMSIntegration
 import { CMSIntegration } from '@/components/cms/cms-integration';
 // Test 4: Check CMSHeader specifically

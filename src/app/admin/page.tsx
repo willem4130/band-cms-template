@@ -5,6 +5,9 @@
 
 'use client';
 
+// Force dynamic rendering for this admin page
+export const dynamic = 'force-dynamic';
+
 import React, { useEffect } from 'react';
 import { Metadata } from 'next';
 import AdminLayout from '@/components/admin/admin-layout';

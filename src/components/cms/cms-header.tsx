@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { useConfigManager } from '@/hooks/use-config-manager';
 import { 
   Save,
@@ -51,14 +51,28 @@ const viewDescriptions = {
 };
 
 export function CMSHeader() {
-  const { state, actions } = useCMS();
+  const { 
+    isLoading, 
+    hasUnsavedChanges, 
+    lastSaved, 
+    activeView,
+    showPreview,
+    previewMode,
+    notifications,
+    setActiveView,
+    toggleSidebar,
+    togglePreview,
+    toggleMediaLibrary,
+    markSaved,
+    setPreviewMode 
+  } = useCMS();
   const configManager = useConfigManager('neon-voltage');
 
   const getSaveStatus = () => {
-    if (state.isLoading) return { text: 'Saving...', color: 'text-orange-500', icon: Clock };
-    if (state.hasUnsavedChanges) return { text: 'Unsaved changes', color: 'text-yellow-500', icon: AlertCircle };
-    if (state.lastSaved) {
-      const timeSince = Date.now() - state.lastSaved.getTime();
+    if (isLoading) return { text: 'Saving...', color: 'text-orange-500', icon: Clock };
+    if (hasUnsavedChanges) return { text: 'Unsaved changes', color: 'text-yellow-500', icon: AlertCircle };
+    if (lastSaved) {
+      const timeSince = Date.now() - lastSaved.getTime();
       const minutes = Math.floor(timeSince / 60000);
       if (minutes < 1) return { text: 'Saved just now', color: 'text-green-500', icon: CheckCircle };
       return { text: `Saved ${minutes}m ago`, color: 'text-green-500', icon: CheckCircle };
@@ -83,7 +97,7 @@ export function CMSHeader() {
           <span className="text-gray-400">CMS</span>
           <ChevronRight className="w-4 h-4 text-gray-600" />
           <span className="text-white font-medium">
-            {viewTitles[state.activeView]}
+            {viewTitles[activeView]}
           </span>
         </motion.nav>
 
@@ -104,12 +118,12 @@ export function CMSHeader() {
         {/* Page Description */}
         <motion.p 
           className="text-sm text-gray-300 hidden md:block"
-          key={state.activeView}
+          key={activeView}
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
         >
-          {viewDescriptions[state.activeView]}
+          {viewDescriptions[activeView]}
         </motion.p>
 
         {/* Save Status */}
@@ -162,10 +176,10 @@ export function CMSHeader() {
             size="sm"
             className={cn(
               "text-green-400 hover:text-green-300 hover:bg-green-500/10",
-              state.hasUnsavedChanges ? "animate-pulse" : ""
+              hasUnsavedChanges ? "animate-pulse" : ""
             )}
-            disabled={state.isLoading || !state.hasUnsavedChanges}
-            onClick={actions.markSaved}
+            disabled={isLoading || !hasUnsavedChanges}
+            onClick={markSaved}
           >
             <Save className="w-4 h-4" />
             <span className="ml-1 hidden sm:inline">Save</span>
@@ -177,11 +191,11 @@ export function CMSHeader() {
             size="sm"
             className={cn(
               "text-blue-400 hover:text-blue-300 hover:bg-blue-500/10",
-              state.showPreview && "bg-blue-500/20"
+              showPreview && "bg-blue-500/20"
             )}
-            onClick={actions.togglePreview}
+            onClick={togglePreview}
           >
-            {state.showPreview ? (
+            {showPreview ? (
               <EyeOff className="w-4 h-4" />
             ) : (
               <Eye className="w-4 h-4" />
@@ -194,7 +208,7 @@ export function CMSHeader() {
         <div className="w-px h-6 bg-gray-700" />
 
         {/* Preview Controls */}
-        {state.showPreview && (
+        {showPreview && (
           <motion.div 
             className="flex items-center space-x-1 bg-gray-800/50 rounded-lg p-1"
             initial={{ opacity: 0, scale: 0.9 }}
@@ -206,9 +220,9 @@ export function CMSHeader() {
               size="sm"
               className={cn(
                 "text-gray-400 hover:text-white hover:bg-gray-700/50 px-2 py-1",
-                state.previewMode === 'desktop' && "bg-gray-700 text-white"
+                previewMode === 'desktop' && "bg-gray-700 text-white"
               )}
-              onClick={() => actions.setPreviewMode('desktop')}
+              onClick={() => setPreviewMode('desktop')}
             >
               <Monitor className="w-4 h-4" />
             </Button>
@@ -217,9 +231,9 @@ export function CMSHeader() {
               size="sm"
               className={cn(
                 "text-gray-400 hover:text-white hover:bg-gray-700/50 px-2 py-1",
-                state.previewMode === 'tablet' && "bg-gray-700 text-white"
+                previewMode === 'tablet' && "bg-gray-700 text-white"
               )}
-              onClick={() => actions.setPreviewMode('tablet')}
+              onClick={() => setPreviewMode('tablet')}
             >
               <Tablet className="w-4 h-4" />
             </Button>
@@ -228,9 +242,9 @@ export function CMSHeader() {
               size="sm"
               className={cn(
                 "text-gray-400 hover:text-white hover:bg-gray-700/50 px-2 py-1",
-                state.previewMode === 'mobile' && "bg-gray-700 text-white"
+                previewMode === 'mobile' && "bg-gray-700 text-white"
               )}
-              onClick={() => actions.setPreviewMode('mobile')}
+              onClick={() => setPreviewMode('mobile')}
             >
               <Smartphone className="w-4 h-4" />
             </Button>
@@ -263,12 +277,12 @@ export function CMSHeader() {
             className="relative text-gray-400 hover:text-white hover:bg-gray-800/50"
           >
             <Bell className="w-4 h-4" />
-            {state.notifications.length > 0 && (
+            {notifications.length > 0 && (
               <Badge 
                 variant="destructive" 
                 className="absolute -top-1 -right-1 w-5 h-5 text-xs p-0 flex items-center justify-center"
               >
-                {state.notifications.length}
+                {notifications.length}
               </Badge>
             )}
           </Button>
@@ -297,7 +311,7 @@ export function CMSHeader() {
       </div>
 
       {/* Loading Bar */}
-      {state.isLoading && (
+      {isLoading && (
         <motion.div
           className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-orange-500 to-orange-600"
           initial={{ width: 0 }}

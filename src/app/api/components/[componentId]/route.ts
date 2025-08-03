@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
 
 const prisma = new PrismaClient();
@@ -14,18 +14,19 @@ const ComponentUpdateSchema = z.object({
   component: z.string().min(1).optional(),
   variant: z.string().optional().nullable(),
   section: z.string().optional().nullable(),
-  config: z.record(z.any()).optional(),
-  styles: z.record(z.any()).optional().nullable(),
-  responsive: z.record(z.any()).optional().nullable(),
+  config: z.record(z.string(), z.any()).optional(),
+  styles: z.record(z.string(), z.any()).optional().nullable(),
+  responsive: z.record(z.string(), z.any()).optional().nullable(),
   isActive: z.boolean().optional()
 });
 
 // GET - Fetch specific component configuration
 export async function GET(
   request: NextRequest,
-  { params }: { params: { componentId: string } }
+  { params }: { params: Promise<{ componentId: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
 
@@ -38,7 +39,7 @@ export async function GET(
 
     const component = await prisma.componentConfig.findFirst({
       where: {
-        id: params.componentId,
+        id: resolvedParams.componentId,
         tenant: {
           slug: tenantSlug
         }
@@ -79,9 +80,10 @@ export async function GET(
 // PUT - Update specific component configuration
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { componentId: string } }
+  { params }: { params: Promise<{ componentId: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
     const action = searchParams.get('action'); // 'update' or 'duplicate'
@@ -98,7 +100,7 @@ export async function PUT(
     // Verify component exists and belongs to tenant
     const existingComponent = await prisma.componentConfig.findFirst({
       where: {
-        id: params.componentId,
+        id: resolvedParams.componentId,
         tenant: {
           slug: tenantSlug
         }
@@ -145,9 +147,9 @@ export async function PUT(
           component: existingComponent.component,
           variant: duplicateVariant,
           section: newSection || existingComponent.section,
-          config: existingComponent.config,
-          styles: existingComponent.styles,
-          responsive: existingComponent.responsive,
+          config: existingComponent.config as any,
+          styles: existingComponent.styles as any,
+          responsive: existingComponent.responsive as any,
           version: 1,
           isActive: true
         }
@@ -171,7 +173,7 @@ export async function PUT(
             component: validatedData.component || existingComponent.component,
             variant: validatedData.variant !== undefined ? validatedData.variant : existingComponent.variant,
             section: validatedData.section !== undefined ? validatedData.section : existingComponent.section,
-            id: { not: params.componentId }
+            id: { not: resolvedParams.componentId }
           }
         });
 
@@ -185,12 +187,12 @@ export async function PUT(
 
       // Update component configuration
       const updatedComponent = await prisma.componentConfig.update({
-        where: { id: params.componentId },
+        where: { id: resolvedParams.componentId },
         data: {
           ...validatedData,
           version: { increment: 1 },
           updatedAt: new Date()
-        }
+        } as any
       });
 
       return NextResponse.json({
@@ -203,7 +205,7 @@ export async function PUT(
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }
@@ -221,9 +223,10 @@ export async function PUT(
 // DELETE - Remove specific component configuration
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { componentId: string } }
+  { params }: { params: Promise<{ componentId: string }> }
 ) {
   try {
+    const resolvedParams = await params;
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
     
@@ -237,7 +240,7 @@ export async function DELETE(
     // Verify component exists and belongs to tenant
     const existingComponent = await prisma.componentConfig.findFirst({
       where: {
-        id: params.componentId,
+        id: resolvedParams.componentId,
         tenant: {
           slug: tenantSlug
         }
@@ -272,7 +275,7 @@ export async function DELETE(
 
     // Delete component configuration
     await prisma.componentConfig.delete({
-      where: { id: params.componentId }
+      where: { id: resolvedParams.componentId }
     });
 
     return NextResponse.json({

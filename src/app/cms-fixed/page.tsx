@@ -5,7 +5,7 @@
 'use client';
 
 import React from 'react';
-import { CMSProvider } from '@/contexts/cms-context';
+import { CMSProvider } from '@/contexts/cms-provider';
 import { CMSIntegration } from '@/components/cms/cms-integration';
 import { Toaster } from '@/components/ui/toaster';
 import { CriticalErrorBoundary } from '@/components/error/error-boundary';

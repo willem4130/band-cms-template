@@ -5,7 +5,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useReducer, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useMemo } from 'react';
 
 // Media Types
 export interface MediaItem {
@@ -19,6 +19,20 @@ export interface MediaItem {
   alt?: string;
   tags?: string[];
   createdAt: Date;
+  // Backward compatibility properties
+  name?: string;
+  type?: 'image' | 'video' | 'audio' | 'document';
+  thumbnail?: string;
+  uploadDate?: Date;
+  folder?: string;
+  isFavorite?: boolean;
+  metadata?: {
+    width?: number;
+    height?: number;
+    duration?: number;
+    description?: string;
+    alt?: string;
+  };
 }
 
 export interface UploadProgress {
@@ -241,95 +255,98 @@ const MediaContext = createContext<{
 export function MediaProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(mediaReducer, initialMediaState);
 
-  // Action creators
-  const actions = {
-    toggleMediaLibrary: useCallback((open?: boolean) => {
+  // Action creators (memoized to prevent re-renders)
+  const actions = useMemo(() => ({
+    toggleMediaLibrary: (open?: boolean) => {
       dispatch({ type: 'TOGGLE_MEDIA_LIBRARY', payload: open });
-    }, []),
+    },
 
-    setSelectedMedia: useCallback((media: MediaItem[]) => {
+    setSelectedMedia: (media: MediaItem[]) => {
       dispatch({ type: 'SET_SELECTED_MEDIA', payload: media });
-    }, []),
+    },
 
-    addSelectedMedia: useCallback((media: MediaItem) => {
+    addSelectedMedia: (media: MediaItem) => {
       dispatch({ type: 'ADD_SELECTED_MEDIA', payload: media });
-    }, []),
+    },
 
-    removeSelectedMedia: useCallback((id: string) => {
+    removeSelectedMedia: (id: string) => {
       dispatch({ type: 'REMOVE_SELECTED_MEDIA', payload: id });
-    }, []),
+    },
 
-    clearSelectedMedia: useCallback(() => {
+    clearSelectedMedia: () => {
       dispatch({ type: 'CLEAR_SELECTED_MEDIA' });
-    }, []),
+    },
 
-    startUpload: useCallback((id: string, filename: string) => {
+    startUpload: (id: string, filename: string) => {
       dispatch({ type: 'START_UPLOAD', payload: { id, filename } });
-    }, []),
+    },
 
-    updateUploadProgress: useCallback((progress: UploadProgress) => {
+    updateUploadProgress: (progress: UploadProgress) => {
       dispatch({ type: 'UPDATE_UPLOAD_PROGRESS', payload: progress });
-    }, []),
+    },
 
-    completeUpload: useCallback((id: string, mediaItem: MediaItem) => {
+    completeUpload: (id: string, mediaItem: MediaItem) => {
       dispatch({ type: 'COMPLETE_UPLOAD', payload: { id, mediaItem } });
-    }, []),
+    },
 
-    failUpload: useCallback((id: string, error: string) => {
+    failUpload: (id: string, error: string) => {
       dispatch({ type: 'FAIL_UPLOAD', payload: { id, error } });
-    }, []),
+    },
 
-    removeUpload: useCallback((id: string) => {
+    removeUpload: (id: string) => {
       dispatch({ type: 'REMOVE_UPLOAD', payload: id });
-    }, []),
+    },
 
-    setMediaItems: useCallback((items: MediaItem[]) => {
+    setMediaItems: (items: MediaItem[]) => {
       dispatch({ type: 'SET_MEDIA_ITEMS', payload: items });
-    }, []),
+    },
 
-    addMediaItem: useCallback((item: MediaItem) => {
+    addMediaItem: (item: MediaItem) => {
       dispatch({ type: 'ADD_MEDIA_ITEM', payload: item });
-    }, []),
+    },
 
-    updateMediaItem: useCallback((item: MediaItem) => {
+    updateMediaItem: (item: MediaItem) => {
       dispatch({ type: 'UPDATE_MEDIA_ITEM', payload: item });
-    }, []),
+    },
 
-    removeMediaItem: useCallback((id: string) => {
+    removeMediaItem: (id: string) => {
       dispatch({ type: 'REMOVE_MEDIA_ITEM', payload: id });
-    }, []),
+    },
 
-    setCurrentFolder: useCallback((folder: string | null) => {
+    setCurrentFolder: (folder: string | null) => {
       dispatch({ type: 'SET_CURRENT_FOLDER', payload: folder });
-    }, []),
+    },
 
-    setSearchQuery: useCallback((query: string) => {
+    setSearchQuery: (query: string) => {
       dispatch({ type: 'SET_SEARCH_QUERY', payload: query });
-    }, []),
+    },
 
-    setFilterType: useCallback((type: MediaState['filterType']) => {
+    setFilterType: (type: MediaState['filterType']) => {
       dispatch({ type: 'SET_FILTER_TYPE', payload: type });
-    }, []),
+    },
 
-    setSortBy: useCallback((sortBy: MediaState['sortBy']) => {
+    setSortBy: (sortBy: MediaState['sortBy']) => {
       dispatch({ type: 'SET_SORT_BY', payload: sortBy });
-    }, []),
+    },
 
-    setSortOrder: useCallback((order: MediaState['sortOrder']) => {
+    setSortOrder: (order: MediaState['sortOrder']) => {
       dispatch({ type: 'SET_SORT_ORDER', payload: order });
-    }, []),
+    },
 
-    setViewMode: useCallback((mode: MediaState['viewMode']) => {
+    setViewMode: (mode: MediaState['viewMode']) => {
       dispatch({ type: 'SET_VIEW_MODE', payload: mode });
-    }, []),
+    },
 
-    setLoading: useCallback((loading: boolean) => {
+    setLoading: (loading: boolean) => {
       dispatch({ type: 'SET_LOADING', payload: loading });
-    }, []),
-  };
+    },
+  }), []);
+
+  // Memoize provider value to prevent unnecessary re-renders
+  const value = useMemo(() => ({ state, dispatch, actions }), [state, actions]);
 
   return (
-    <MediaContext.Provider value={{ state, dispatch, actions }}>
+    <MediaContext.Provider value={value}>
       {children}
     </MediaContext.Provider>
   );

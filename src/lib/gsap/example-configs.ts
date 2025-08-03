@@ -31,6 +31,8 @@ export const HERO_ANIMATION_CONFIGS: ComponentAnimationConfig = {
         scale: 1,
         filter: 'blur(0px) hue-rotate(0deg)',
         rotationY: 0,
+      },
+      timeline: {
         duration: 1.5,
         ease: 'elastic.out(1, 0.5)',
       },
@@ -44,21 +46,23 @@ export const HERO_ANIMATION_CONFIGS: ComponentAnimationConfig = {
       responsive: {
         mobile: {
           to: {
-            duration: 1.0,
             scale: 1,
           },
           from: {
             scale: 0.8,
             filter: 'blur(5px)',
           },
+          timeline: {
+            duration: 1.0,
+          },
         },
         tablet: {
-          to: {
+          timeline: {
             duration: 1.2,
           },
         },
         desktop: {
-          to: {
+          timeline: {
             duration: 1.5,
           },
         },
@@ -82,6 +86,8 @@ export const HERO_ANIMATION_CONFIGS: ComponentAnimationConfig = {
         opacity: 1,
         y: 0,
         skewX: 0,
+      },
+      timeline: {
         duration: 1.0,
         ease: 'power3.out',
       },
@@ -104,6 +110,8 @@ export const HERO_ANIMATION_CONFIGS: ComponentAnimationConfig = {
       to: {
         opacity: 1,
         y: 0,
+      },
+      timeline: {
         duration: 0.8,
         ease: 'power2.out',
       },
@@ -131,10 +139,10 @@ export const HERO_ANIMATION_CONFIGS: ComponentAnimationConfig = {
         y: 0,
         scale: 1,
         rotationY: 0,
-        duration: 0.8,
-        ease: 'back.out(1.7)',
       },
       timeline: {
+        duration: 0.8,
+        ease: 'back.out(1.7)',
         stagger: {
           each: 0.15,
           from: 'start',
@@ -174,6 +182,8 @@ export const HERO_ANIMATION_CONFIGS: ComponentAnimationConfig = {
         to: {
           opacity: 0.3,
           scale: 0.95,
+        },
+        timeline: {
           duration: 0.3,
         },
       },
@@ -186,6 +196,8 @@ export const HERO_ANIMATION_CONFIGS: ComponentAnimationConfig = {
         trigger: { type: 'manual' },
         to: {
           x: 10,
+        },
+        timeline: {
           duration: 0.1,
           yoyo: true,
           repeat: 3,
@@ -218,6 +230,8 @@ export const ROCK_HERO_CONFIG: GSAPConfig = {
     scale: 1,
     rotationX: 0,
     skewY: 0,
+  },
+  timeline: {
     duration: 0.8,
     ease: 'back.out(1.7)',
   },
@@ -247,6 +261,8 @@ export const JAZZ_HERO_CONFIG: GSAPConfig = {
     opacity: 1,
     y: 0,
     filter: 'sepia(0%)',
+  },
+  timeline: {
     duration: 1.5,
     ease: 'power1.inOut',
   },
@@ -276,6 +292,8 @@ export const CLASSICAL_HERO_CONFIG: GSAPConfig = {
     opacity: 1,
     y: 0,
     letterSpacing: '0.05em',
+  },
+  timeline: {
     duration: 2.5,
     ease: 'power2.inOut',
   },
@@ -310,10 +328,10 @@ export const GALLERY_ANIMATION_CONFIG: ComponentAnimationConfig = {
         y: 0,
         scale: 1,
         rotation: 0,
-        duration: 0.8,
-        ease: 'power2.out',
       },
       timeline: {
+        duration: 0.8,
+        ease: 'power2.out',
         stagger: {
           each: 0.1,
           from: 'start',
@@ -322,9 +340,9 @@ export const GALLERY_ANIMATION_CONFIG: ComponentAnimationConfig = {
       responsive: {
         mobile: {
           timeline: {
+            duration: 0.6,
             stagger: { each: 0.05 },
           },
-          to: { duration: 0.6 },
         },
         tablet: {
           timeline: {
@@ -349,7 +367,9 @@ export const GALLERY_ANIMATION_CONFIG: ComponentAnimationConfig = {
       to: {
         scale: 1.05,
         y: -10,
-        boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
+        filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.3))',
+      },
+      timeline: {
         duration: 0.3,
         ease: 'power2.out',
       },
@@ -378,21 +398,23 @@ export const SCROLL_ANIMATIONS: GSAPConfig[] = [
     to: {
       opacity: 1,
       y: 0,
+    },
+    timeline: {
       duration: 0.8,
       ease: 'power2.out',
     },
     responsive: {
       mobile: {
         from: { y: 30 },
-        to: { duration: 0.6 },
+        timeline: { duration: 0.6 },
       },
       tablet: {
         from: { y: 40 },
-        to: { duration: 0.7 },
+        timeline: { duration: 0.7 },
       },
       desktop: {
         from: { y: 50 },
-        to: { duration: 0.8 },
+        timeline: { duration: 0.8 },
       },
     },
   },
@@ -432,6 +454,8 @@ export const SCROLL_ANIMATIONS: GSAPConfig[] = [
       opacity: 1,
       y: 0,
       skewY: 0,
+    },
+    timeline: {
       duration: 0.8,
       ease: 'power2.out',
     },
@@ -492,6 +516,8 @@ export const LOW_PERFORMANCE_CONFIG: GSAPConfig = {
   },
   to: {
     opacity: 1,
+  },
+  timeline: {
     duration: 0.5,
     ease: 'power1.out',
   },
@@ -523,6 +549,8 @@ export const HIGH_PERFORMANCE_CONFIG: GSAPConfig = {
     scale: 1,
     rotationY: 0,
     filter: 'blur(0px) brightness(1)',
+  },
+  timeline: {
     duration: 2.0,
     ease: 'elastic.out(1, 0.3)',
   },
@@ -548,6 +576,8 @@ export const REDUCED_MOTION_CONFIG: GSAPConfig = {
   },
   to: {
     opacity: 1,
+  },
+  timeline: {
     duration: 0.2,
     ease: 'none',
   },

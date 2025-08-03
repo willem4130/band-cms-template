@@ -393,7 +393,7 @@ export function generateColorCSS(genre: keyof typeof genreColorPalettes, palette
 // ============================================================================
 
 // WCAG 2.1 AA compliant color pairs with verified contrast ratios
-export const wcagCompliantColors = {
+const wcagCompliantColors = {
   // Dark theme - High contrast for accessibility
   dark: {
     background: {
@@ -448,7 +448,7 @@ export const wcagCompliantColors = {
 } as const;
 
 // Music genre color palettes with WCAG AA compliance
-export const wcagMusicGenreColors = {
+const wcagMusicGenreColors = {
   rock: {
     dark: {
       background: wcagCompliantColors.dark.background.primary,
@@ -536,7 +536,7 @@ export const wcagMusicGenreColors = {
 } as const;
 
 // Accessibility utilities
-export const wcagAccessibilityUtils = {
+const wcagAccessibilityUtils = {
   /**
    * Calculate contrast ratio between two colors
    * Returns ratio as number (e.g., 4.5, 21)

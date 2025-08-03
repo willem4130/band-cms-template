@@ -110,7 +110,7 @@ export function AuroraBackground({
         '[--aurora-blend-mode:screen]',
         className
       )}
-      style={cssProps}
+      style={cssProps as React.CSSProperties}
     >
       {/* Aurora Layers */}
       {auroraLayers.map((layer) => (

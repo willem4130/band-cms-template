@@ -326,7 +326,7 @@ export function generateFontPreloads(genres: MusicGenre[]): string[] {
 // =============================================================================
 
 // Research-backed font combinations for music industry (2025)
-export const researchFontPairings = {
+const researchFontPairings = {
   'modern-minimalist': {
     heading: 'Montserrat', // Google Fonts - geometric sans-serif
     body: 'Roboto',       // Google Fonts - humanist sans-serif
@@ -354,7 +354,7 @@ export const researchFontPairings = {
 } as const;
 
 // Research-backed line height ratios for optimal readability
-export const researchLineHeights = {
+const researchLineHeights = {
   display: 1.1,    // Large headings - tighter for impact
   heading: 1.2,    // Section headings - 20% improvement in reading accuracy
   subheading: 1.3, // Subtitle text - balanced readability
@@ -364,7 +364,7 @@ export const researchLineHeights = {
 } as const;
 
 // Research-backed font sizes with optimal scaling
-export const researchFontSizes = {
+const researchFontSizes = {
   // Base: 16px for optimal readability
   xs: '0.75rem',   // 12px - minimum readable size
   sm: '0.875rem',  // 14px - small UI elements
@@ -382,7 +382,7 @@ export const researchFontSizes = {
 } as const;
 
 // Research-backed letter spacing for improved readability
-export const researchLetterSpacing = {
+const researchLetterSpacing = {
   tighter: '-0.05em',  // Large headlines - improved character fit
   tight: '-0.025em',   // Headings - subtle tightening
   normal: '0em',       // Body text - no adjustment needed
@@ -392,7 +392,7 @@ export const researchLetterSpacing = {
 } as const;
 
 // Enhanced typography variants with research-backed specifications
-export const researchTypographyVariants = {
+const researchTypographyVariants = {
   'hero-primary': {
     fontSize: researchFontSizes['6xl'],
     lineHeight: researchLineHeights.display,
@@ -452,7 +452,7 @@ export const researchTypographyVariants = {
 } as const;
 
 // Enhanced accessibility utilities with WCAG 2.1 AA compliance
-export const researchAccessibility = {
+const researchAccessibility = {
   /**
    * Get WCAG 2.1 AA compliant text size classification
    */
@@ -499,7 +499,7 @@ export const researchAccessibility = {
 };
 
 // Enhanced font loading optimization with 2025 best practices
-export const researchFontLoading = {
+const researchFontLoading = {
   /**
    * Generate optimized font preloads with font-display strategies
    */
@@ -555,7 +555,7 @@ export const researchFontLoading = {
 };
 
 // Enhanced typography utility functions
-export const researchTypographyUtils = {
+const researchTypographyUtils = {
   /**
    * Generate responsive typography classes with research-backed breakpoints
    */

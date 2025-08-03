@@ -23,9 +23,8 @@ import {
   Twitter,
   Facebook,
   Youtube,
-  Spotify,
-  Apple,
-  SoundCloud,
+  Headphones,
+  Radio,
   Volume2,
   SkipBack,
   SkipForward,
@@ -547,13 +546,13 @@ export function SocialLinks({
   className?: string;
 }) {
   const socialIcons = {
-    spotify: { icon: Spotify, color: 'text-green-400', label: 'Spotify' },
-    apple: { icon: Apple, color: 'text-gray-300', label: 'Apple Music' },
+    spotify: { icon: Music, color: 'text-green-400', label: 'Spotify' },
+    apple: { icon: Headphones, color: 'text-gray-300', label: 'Apple Music' },
     youtube: { icon: Youtube, color: 'text-red-400', label: 'YouTube' },
     instagram: { icon: Instagram, color: 'text-pink-400', label: 'Instagram' },
     twitter: { icon: Twitter, color: 'text-blue-400', label: 'Twitter' },
     facebook: { icon: Facebook, color: 'text-blue-500', label: 'Facebook' },
-    soundcloud: { icon: SoundCloud, color: 'text-orange-400', label: 'SoundCloud' }
+    soundcloud: { icon: Radio, color: 'text-orange-400', label: 'SoundCloud' }
   };
 
   return (

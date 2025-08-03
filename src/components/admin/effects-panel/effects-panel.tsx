@@ -301,7 +301,7 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
       {/* Effect Sections */}
       {effectSections.map((section) => {
         const effect = effectsConfig[section.id];
-        const constraints = EFFECTS_CONSTRAINTS[section.id];
+        const constraints = EFFECTS_CONSTRAINTS[section.id as keyof typeof EFFECTS_CONSTRAINTS];
 
         return (
           <Card key={section.id} className="bg-gray-900 border-gray-800">
@@ -315,8 +315,8 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                     {section.icon}
                     <span className="ml-2">{section.name}</span>
                   </CardTitle>
-                  <Badge variant={effect.enabled ? "default" : "secondary"} className="text-xs">
-                    {effect.enabled ? 'On' : 'Off'}
+                  <Badge variant={(effect as any)?.enabled ? "default" : "secondary"} className="text-xs">
+                    {(effect as any)?.enabled ? 'On' : 'Off'}
                   </Badge>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -358,13 +358,13 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                 {/* Enable Toggle */}
                 <div className="flex items-center space-x-2 pb-2 border-b border-gray-800">
                   <Switch
-                    checked={effect.enabled}
+                    checked={(effect as any)?.enabled || false}
                     onCheckedChange={(checked) => handleEffectChange(section.id, 'enabled', checked)}
                   />
                   <Label className="text-sm text-gray-300">Enable {section.name}</Label>
                 </div>
 
-                {effect.enabled && (
+                {(effect as any)?.enabled && (
                   <>
                     {/* Common Properties */}
                     <div className="grid grid-cols-2 gap-3">
@@ -372,7 +372,7 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                       <div>
                         <Label className="text-xs text-gray-400">Intensity</Label>
                         <Select
-                          value={effect.intensity}
+                          value={(effect as any)?.intensity || 'medium'}
                           onValueChange={(value) => handleEffectChange(section.id, 'intensity', value)}
                         >
                           <SelectTrigger className="bg-gray-800 border-gray-700 text-white text-sm">
@@ -389,10 +389,10 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                       {/* Speed */}
                       <div>
                         <Label className="text-xs text-gray-400">
-                          Speed: {effect.speed}x
+                          Speed: {(effect as any)?.speed || 1}x
                         </Label>
                         <Slider
-                          value={[effect.speed]}
+                          value={[(effect as any)?.speed || 1]}
                           onValueChange={(value) => handleEffectChange(section.id, 'speed', value[0])}
                           max={3}
                           min={0.1}
@@ -403,11 +403,11 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                     </div>
 
                     {/* Colors */}
-                    {effect.colors && (
+                    {(effect as any)?.colors && (
                       <div>
                         <Label className="text-xs text-gray-400">Colors</Label>
                         <ColorPicker
-                          colors={effect.colors}
+                          colors={(effect as any)?.colors || []}
                           onChange={(colors) => handleEffectChange(section.id, 'colors', colors)}
                           maxColors={section.id === 'aurora' ? 5 : 3}
                         />
@@ -424,9 +424,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).waveAmplitude]}
                             onValueChange={(value) => handleEffectChange(section.id, 'waveAmplitude', value[0])}
-                            max={constraints.waveAmplitude.max}
-                            min={constraints.waveAmplitude.min}
-                            step={constraints.waveAmplitude.step}
+                            max={(constraints as any)?.waveAmplitude?.max || 200}
+                            min={(constraints as any)?.waveAmplitude?.min || 20}
+                            step={(constraints as any)?.waveAmplitude?.step || 5}
                             className="mt-2"
                           />
                         </div>
@@ -437,9 +437,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).waveFrequency]}
                             onValueChange={(value) => handleEffectChange(section.id, 'waveFrequency', value[0])}
-                            max={constraints.waveFrequency.max}
-                            min={constraints.waveFrequency.min}
-                            step={constraints.waveFrequency.step}
+                            max={(constraints as any)?.waveFrequency?.max || 0.1}
+                            min={(constraints as any)?.waveFrequency?.min || 0.01}
+                            step={(constraints as any)?.waveFrequency?.step || 0.005}
                             className="mt-2"
                           />
                         </div>
@@ -450,9 +450,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).gradientCount]}
                             onValueChange={(value) => handleEffectChange(section.id, 'gradientCount', value[0])}
-                            max={constraints.gradientCount.max}
-                            min={constraints.gradientCount.min}
-                            step={constraints.gradientCount.step}
+                            max={(constraints as any)?.gradientCount?.max || 5}
+                            min={(constraints as any)?.gradientCount?.min || 1}
+                            step={(constraints as any)?.gradientCount?.step || 1}
                             className="mt-2"
                           />
                         </div>
@@ -468,9 +468,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).magneticStrength]}
                             onValueChange={(value) => handleEffectChange(section.id, 'magneticStrength', value[0])}
-                            max={constraints.magneticStrength.max}
-                            min={constraints.magneticStrength.min}
-                            step={constraints.magneticStrength.step}
+                            max={(constraints as any)?.magneticStrength?.max || 1}
+                            min={(constraints as any)?.magneticStrength?.min || 0.1}
+                            step={(constraints as any)?.magneticStrength?.step || 0.05}
                             className="mt-2"
                           />
                         </div>
@@ -481,9 +481,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).attractionRadius]}
                             onValueChange={(value) => handleEffectChange(section.id, 'attractionRadius', value[0])}
-                            max={constraints.attractionRadius.max}
-                            min={constraints.attractionRadius.min}
-                            step={constraints.attractionRadius.step}
+                            max={(constraints as any)?.attractionRadius?.max || 300}
+                            min={(constraints as any)?.attractionRadius?.min || 50}
+                            step={(constraints as any)?.attractionRadius?.step || 10}
                             className="mt-2"
                           />
                         </div>
@@ -494,9 +494,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).scaleFactor]}
                             onValueChange={(value) => handleEffectChange(section.id, 'scaleFactor', value[0])}
-                            max={constraints.scaleFactor.max}
-                            min={constraints.scaleFactor.min}
-                            step={constraints.scaleFactor.step}
+                            max={(constraints as any)?.scaleFactor?.max || 1.5}
+                            min={(constraints as any)?.scaleFactor?.min || 1}
+                            step={(constraints as any)?.scaleFactor?.step || 0.05}
                             className="mt-2"
                           />
                         </div>
@@ -512,9 +512,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).particleCount]}
                             onValueChange={(value) => handleEffectChange(section.id, 'particleCount', value[0])}
-                            max={constraints.particleCount.max}
-                            min={constraints.particleCount.min}
-                            step={constraints.particleCount.step}
+                            max={(constraints as any)?.particleCount?.max || 200}
+                            min={(constraints as any)?.particleCount?.min || 10}
+                            step={(constraints as any)?.particleCount?.step || 5}
                             className="mt-2"
                           />
                         </div>
@@ -525,9 +525,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).floatRange]}
                             onValueChange={(value) => handleEffectChange(section.id, 'floatRange', value[0])}
-                            max={constraints.floatRange.max}
-                            min={constraints.floatRange.min}
-                            step={constraints.floatRange.step}
+                            max={(constraints as any)?.floatRange?.max || 150}
+                            min={(constraints as any)?.floatRange?.min || 20}
+                            step={(constraints as any)?.floatRange?.step || 5}
                             className="mt-2"
                           />
                         </div>
@@ -550,9 +550,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).waveAmplitude]}
                             onValueChange={(value) => handleEffectChange(section.id, 'waveAmplitude', value[0])}
-                            max={constraints.waveAmplitude.max}
-                            min={constraints.waveAmplitude.min}
-                            step={constraints.waveAmplitude.step}
+                            max={(constraints as any)?.waveAmplitude?.max || 200}
+                            min={(constraints as any)?.waveAmplitude?.min || 20}
+                            step={(constraints as any)?.waveAmplitude?.step || 5}
                             className="mt-2"
                           />
                         </div>
@@ -563,9 +563,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).animationSpeed]}
                             onValueChange={(value) => handleEffectChange(section.id, 'animationSpeed', value[0])}
-                            max={constraints.animationSpeed.max}
-                            min={constraints.animationSpeed.min}
-                            step={constraints.animationSpeed.step}
+                            max={(constraints as any)?.animationSpeed?.max || 5}
+                            min={(constraints as any)?.animationSpeed?.min || 0.5}
+                            step={(constraints as any)?.animationSpeed?.step || 0.1}
                             className="mt-2"
                           />
                         </div>
@@ -576,9 +576,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).staggerDelay]}
                             onValueChange={(value) => handleEffectChange(section.id, 'staggerDelay', value[0])}
-                            max={constraints.staggerDelay.max}
-                            min={constraints.staggerDelay.min}
-                            step={constraints.staggerDelay.step}
+                            max={(constraints as any)?.staggerDelay?.max || 0.3}
+                            min={(constraints as any)?.staggerDelay?.min || 0.02}
+                            step={(constraints as any)?.staggerDelay?.step || 0.01}
                             className="mt-2"
                           />
                         </div>
@@ -594,9 +594,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).glowSize]}
                             onValueChange={(value) => handleEffectChange(section.id, 'glowSize', value[0])}
-                            max={constraints.glowSize.max}
-                            min={constraints.glowSize.min}
-                            step={constraints.glowSize.step}
+                            max={(constraints as any)?.glowSize?.max || 50}
+                            min={(constraints as any)?.glowSize?.min || 10}
+                            step={(constraints as any)?.glowSize?.step || 2}
                             className="mt-2"
                           />
                         </div>
@@ -607,9 +607,9 @@ export default function EffectsPanel({ compact = false, showAdvanced = false }: 
                           <Slider
                             value={[(effect as any).trailLength]}
                             onValueChange={(value) => handleEffectChange(section.id, 'trailLength', value[0])}
-                            max={constraints.trailLength.max}
-                            min={constraints.trailLength.min}
-                            step={constraints.trailLength.step}
+                            max={(constraints as any)?.trailLength?.max || 20}
+                            min={(constraints as any)?.trailLength?.min || 3}
+                            step={(constraints as any)?.trailLength?.step || 1}
                             className="mt-2"
                           />
                         </div>

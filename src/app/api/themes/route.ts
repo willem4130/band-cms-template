@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
 import { musicGenreThemes, MusicGenre } from '@/lib/themes/theme-config';
 import { NEON_VOLTAGE_COLORS } from '@/types/effects';
@@ -39,10 +39,10 @@ const ThemeConfigSchema = z.object({
     }).partial().optional()
   }),
   typography: TypographySchema.optional(),
-  spacing: z.record(z.string()).optional().nullable(),
-  borders: z.record(z.string()).optional().nullable(),
-  shadows: z.record(z.string()).optional().nullable(),
-  logo: z.record(z.string()).optional().nullable(),
+  spacing: z.record(z.string(), z.any()).optional().nullable(),
+  borders: z.record(z.string(), z.any()).optional().nullable(),
+  shadows: z.record(z.string(), z.any()).optional().nullable(),
+  logo: z.record(z.string(), z.any()).optional().nullable(),
   favicon: z.string().url().optional().nullable(),
   customCss: z.string().optional().nullable(),
   isActive: z.boolean().optional(),
@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
         tenantId: tenant.id,
         isActive: validatedData.isActive ?? true,
         version: 1
-      }
+      } as any
     });
 
     return NextResponse.json({
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }

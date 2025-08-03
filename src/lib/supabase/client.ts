@@ -26,7 +26,7 @@ export const supabase = createBrowserClient<Database>(
       getAll() {
         return []
       },
-      setAll(cookiesToSet) {
+      setAll() {
         // No-op for server-side usage
       },
     },
@@ -64,7 +64,7 @@ export class SupabaseError extends Error {
   constructor(
     message: string,
     public code?: string,
-    public details?: any,
+    public details?: Record<string, unknown>,
     public hint?: string
   ) {
     super(message)
@@ -72,13 +72,14 @@ export class SupabaseError extends Error {
   }
 }
 
-export function handleSupabaseError(error: any): SupabaseError {
-  if (error?.code && error?.message) {
+export function handleSupabaseError(error: unknown): SupabaseError {
+  if (error && typeof error === 'object' && 'code' in error && 'message' in error) {
+    const typedError = error as { code: string; message: string; details?: Record<string, unknown>; hint?: string };
     return new SupabaseError(
-      error.message,
-      error.code,
-      error.details,
-      error.hint
+      typedError.message,
+      typedError.code,
+      typedError.details,
+      typedError.hint
     )
   }
   return new SupabaseError('An unknown database error occurred')
@@ -93,7 +94,7 @@ export interface QueryResult<T> {
 
 // Generic query wrapper with error handling
 export async function executeQuery<T>(
-  queryFn: () => Promise<{ data: T | null; error: any }>
+  queryFn: () => Promise<{ data: T | null; error: unknown }>
 ): Promise<QueryResult<T>> {
   try {
     const { data, error } = await queryFn()

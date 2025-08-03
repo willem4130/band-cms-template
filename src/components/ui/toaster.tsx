@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +22,7 @@ const toastVariants = {
     x: 0, 
     scale: 1,
     transition: {
-      type: "spring",
+      type: "spring" as const,
       stiffness: 300,
       damping: 30
     }
@@ -107,7 +107,7 @@ export function Toaster() {
   return (
     <div className="fixed top-4 right-4 z-[9999] space-y-2 pointer-events-none">
       <AnimatePresence mode="popLayout">
-        {state.notifications.map((notification) => (
+        {state.notifications.map((notification: any) => (
           <div key={notification.id} className="pointer-events-auto">
             <Toast
               notification={notification}

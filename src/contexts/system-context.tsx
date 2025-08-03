@@ -5,7 +5,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useReducer, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useMemo, useEffect, useRef } from 'react';
 
 // System Types
 export interface Notification {
@@ -305,10 +305,13 @@ const SystemContext = createContext<{
 // Provider Component
 export function SystemProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(systemReducer, initialSystemState);
+  
+  // Track notification timers to prevent memory leaks and loops
+  const notificationTimersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
-  // Auto-save functionality
+  // Auto-save functionality with loop prevention
   useEffect(() => {
-    if (state.save.hasUnsavedChanges && state.save.autoSaveEnabled) {
+    if (state.save.hasUnsavedChanges && state.save.autoSaveEnabled && !state.save.isSaving) {
       const autoSaveTimer = setTimeout(() => {
         dispatch({ type: 'START_SAVING' });
         // Auto-save logic would go here
@@ -319,7 +322,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
       return () => clearTimeout(autoSaveTimer);
     }
-  }, [state.save.hasUnsavedChanges, state.save.autoSaveEnabled]);
+  }, [state.save.hasUnsavedChanges, state.save.autoSaveEnabled, state.save.isSaving]);
 
   // Online status monitoring
   useEffect(() => {
@@ -335,129 +338,150 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Auto-remove notifications
+  // Auto-remove notifications with proper timer management
   useEffect(() => {
-    const timers = state.notifications
-      .filter(n => n.duration && !n.persistent)
-      .map(n => 
-        setTimeout(() => {
-          dispatch({ type: 'REMOVE_NOTIFICATION', payload: n.id });
-        }, n.duration)
-      );
+    // Clear timers for notifications that no longer exist
+    const currentNotificationIds = new Set(state.notifications.map(n => n.id));
+    for (const [id, timer] of notificationTimersRef.current) {
+      if (!currentNotificationIds.has(id)) {
+        clearTimeout(timer);
+        notificationTimersRef.current.delete(id);
+      }
+    }
 
-    return () => timers.forEach(clearTimeout);
+    // Set timers for new notifications that need auto-removal
+    state.notifications
+      .filter(n => n.duration && !n.persistent && !notificationTimersRef.current.has(n.id))
+      .forEach(n => {
+        const timer = setTimeout(() => {
+          dispatch({ type: 'REMOVE_NOTIFICATION', payload: n.id });
+          notificationTimersRef.current.delete(n.id);
+        }, n.duration);
+        notificationTimersRef.current.set(n.id, timer);
+      });
   }, [state.notifications]);
 
-  // Action creators
-  const actions = {
-    addNotification: useCallback((notification: Omit<Notification, 'id' | 'timestamp'>) => {
+  // Cleanup all timers on unmount
+  useEffect(() => {
+    return () => {
+      notificationTimersRef.current.forEach(timer => clearTimeout(timer));
+      notificationTimersRef.current.clear();
+    };
+  }, []);
+
+  // Action creators (memoized to prevent re-renders)
+  const actions = useMemo(() => ({
+    addNotification: (notification: Omit<Notification, 'id' | 'timestamp'>) => {
       dispatch({ type: 'ADD_NOTIFICATION', payload: notification });
-    }, []),
+    },
 
-    removeNotification: useCallback((id: string) => {
+    removeNotification: (id: string) => {
       dispatch({ type: 'REMOVE_NOTIFICATION', payload: id });
-    }, []),
+    },
 
-    clearNotifications: useCallback(() => {
+    clearNotifications: () => {
       dispatch({ type: 'CLEAR_NOTIFICATIONS' });
-    }, []),
+    },
 
-    updateNotification: useCallback((id: string, updates: Partial<Notification>) => {
+    updateNotification: (id: string, updates: Partial<Notification>) => {
       dispatch({ type: 'UPDATE_NOTIFICATION', payload: { id, updates } });
-    }, []),
+    },
 
-    setLoading: useCallback((loading: Partial<LoadingState>) => {
+    setLoading: (loading: Partial<LoadingState>) => {
       dispatch({ type: 'SET_LOADING', payload: loading });
-    }, []),
+    },
 
-    clearLoading: useCallback(() => {
+    clearLoading: () => {
       dispatch({ type: 'CLEAR_LOADING' });
-    }, []),
+    },
 
-    setError: useCallback((error: Partial<ErrorState>) => {
+    setError: (error: Partial<ErrorState>) => {
       dispatch({ type: 'SET_ERROR', payload: error });
-    }, []),
+    },
 
-    clearError: useCallback(() => {
+    clearError: () => {
       dispatch({ type: 'CLEAR_ERROR' });
-    }, []),
+    },
 
-    setSaveState: useCallback((save: Partial<SaveState>) => {
+    setSaveState: (save: Partial<SaveState>) => {
       dispatch({ type: 'SET_SAVE_STATE', payload: save });
-    }, []),
+    },
 
-    markSaved: useCallback(() => {
+    markSaved: () => {
       dispatch({ type: 'MARK_SAVED' });
-    }, []),
+    },
 
-    markUnsavedChanges: useCallback(() => {
+    markUnsavedChanges: () => {
       dispatch({ type: 'MARK_UNSAVED_CHANGES' });
-    }, []),
+    },
 
-    startSaving: useCallback(() => {
+    startSaving: () => {
       dispatch({ type: 'START_SAVING' });
-    }, []),
+    },
 
-    finishSaving: useCallback((error?: string) => {
+    finishSaving: (error?: string) => {
       dispatch({ type: 'FINISH_SAVING', payload: error ? { error } : undefined });
-    }, []),
+    },
 
-    setOnlineStatus: useCallback((isOnline: boolean) => {
+    setOnlineStatus: (isOnline: boolean) => {
       dispatch({ type: 'SET_ONLINE_STATUS', payload: isOnline });
-    }, []),
+    },
 
-    updateSystemHealth: useCallback((health: Partial<SystemState['systemHealth']>) => {
+    updateSystemHealth: (health: Partial<SystemState['systemHealth']>) => {
       dispatch({ type: 'UPDATE_SYSTEM_HEALTH', payload: health });
-    }, []),
+    },
 
-    updatePerformance: useCallback((performance: Partial<SystemState['performance']>) => {
+    updatePerformance: (performance: Partial<SystemState['performance']>) => {
       dispatch({ type: 'UPDATE_PERFORMANCE', payload: performance });
-    }, []),
+    },
 
-    updateAccessibility: useCallback((accessibility: Partial<SystemState['accessibility']>) => {
+    updateAccessibility: (accessibility: Partial<SystemState['accessibility']>) => {
       dispatch({ type: 'UPDATE_ACCESSIBILITY', payload: accessibility });
-    }, []),
+    },
 
-    toggleAutoSave: useCallback(() => {
+    toggleAutoSave: () => {
       dispatch({ type: 'TOGGLE_AUTO_SAVE' });
-    }, []),
+    },
 
-    systemReset: useCallback(() => {
+    systemReset: () => {
       dispatch({ type: 'SYSTEM_RESET' });
-    }, []),
+    },
 
     // Utility methods for common notification types
-    showSuccess: useCallback((title: string, message: string) => {
+    showSuccess: (title: string, message: string) => {
       dispatch({ 
         type: 'ADD_NOTIFICATION', 
         payload: { type: 'success', title, message, duration: 5000 }
       });
-    }, []),
+    },
 
-    showError: useCallback((title: string, message: string) => {
+    showError: (title: string, message: string) => {
       dispatch({ 
         type: 'ADD_NOTIFICATION', 
         payload: { type: 'error', title, message, persistent: true }
       });
-    }, []),
+    },
 
-    showWarning: useCallback((title: string, message: string) => {
+    showWarning: (title: string, message: string) => {
       dispatch({ 
         type: 'ADD_NOTIFICATION', 
         payload: { type: 'warning', title, message, duration: 8000 }
       });
-    }, []),
+    },
 
-    showInfo: useCallback((title: string, message: string) => {
+    showInfo: (title: string, message: string) => {
       dispatch({ 
         type: 'ADD_NOTIFICATION', 
         payload: { type: 'info', title, message, duration: 6000 }
       });
-    }, []),
-  };
+    },
+  }), []);
+
+  // Memoize provider value to prevent unnecessary re-renders
+  const value = useMemo(() => ({ state, dispatch, actions }), [state, actions]);
 
   return (
-    <SystemContext.Provider value={{ state, dispatch, actions }}>
+    <SystemContext.Provider value={value}>
       {children}
     </SystemContext.Provider>
   );

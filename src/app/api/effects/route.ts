@@ -4,10 +4,11 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
 import { EffectsConfig, NEON_VOLTAGE_DEFAULTS } from '@/types/effects';
-import { MusicGenre, genreEffectConfigs } from '@/lib/effects/effects-config';
+import { genreEffectConfigs } from '@/lib/effects/effects-config';
+import { MusicGenre } from '@/lib/themes/theme-config';
 
 const prisma = new PrismaClient();
 
@@ -218,7 +219,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }
@@ -287,7 +288,7 @@ export async function PUT(request: NextRequest) {
         globalConfig = await prisma.animationConfig.update({
           where: { id: globalConfig.id },
           data: {
-            config: genreConfig,
+            config: genreConfig as any,
             version: { increment: 1 },
             updatedAt: new Date()
           }
@@ -300,7 +301,7 @@ export async function PUT(request: NextRequest) {
             name: `${genre.charAt(0).toUpperCase() + genre.slice(1)} Effects`,
             component: 'global',
             variant: 'default',
-            config: genreConfig,
+            config: genreConfig as any,
             version: 1,
             isActive: true
           }
@@ -376,7 +377,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }

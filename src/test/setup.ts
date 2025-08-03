@@ -4,10 +4,29 @@
  */
 
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
+import { vi, afterEach } from 'vitest';
 
 // Mock Next.js router
-vi.mock('next/router', () => require('next-router-mock'));
+vi.mock('next/router', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    reload: vi.fn(),
+    prefetch: vi.fn(),
+    pathname: '/',
+    query: {},
+    asPath: '/',
+    route: '/',
+    events: {
+      on: vi.fn(),
+      off: vi.fn(),
+      emit: vi.fn(),
+    },
+  }),
+  withRouter: (component: any) => component,
+}));
 
 // Mock Next.js navigation
 vi.mock('next/navigation', () => ({
@@ -25,7 +44,7 @@ vi.mock('next/navigation', () => ({
 
 // Mock Next.js Image component
 vi.mock('next/image', () => ({
-  default: (props: any) => {
+  default: (props: { src: string; alt: string; width?: number; height?: number; [key: string]: unknown }) => {
     const { src, alt, width, height, ...rest } = props;
     return {
       type: 'img',

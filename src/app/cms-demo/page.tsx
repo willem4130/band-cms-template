@@ -1,5 +1,8 @@
 'use client';
 
+// Force dynamic rendering for this CMS demo page  
+export const dynamic = 'force-dynamic';
+
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CmsLayout } from '@/components/cms/layout/cms-layout';
@@ -22,10 +25,10 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type DemoView = 'overview' | 'dashboard' | 'media' | 'customizer' | 'page-builder';
+type DemoView = 'dashboard' | 'media' | 'customizer' | 'page-builder';
 
 export default function CmsDemoPage() {
-  const [currentView, setCurrentView] = useState<DemoView>('overview');
+  const [currentView, setCurrentView] = useState<DemoView>('dashboard');
   const [isPreviewMode, setIsPreviewMode] = useState(false);
 
   const demoSections = [
@@ -66,7 +69,7 @@ export default function CmsDemoPage() {
   ];
 
   const renderContent = () => {
-    if (currentView === 'overview') {
+    if (false) {
       return (
         <div className="space-y-8">
           {/* Hero Section */}
@@ -321,10 +324,6 @@ export default function CmsDemoPage() {
   };
 
   const getBreadcrumbs = () => {
-    if (currentView === 'overview') {
-      return [{ label: 'CMS Demo' }];
-    }
-    
     const section = demoSections.find(s => s.id === currentView);
     return [
       { label: 'CMS Demo', href: '#' },
@@ -334,7 +333,7 @@ export default function CmsDemoPage() {
 
   return (
     <div className="min-h-screen bg-[var(--surface-base)]">
-      {currentView === 'overview' ? (
+      {false ? (
         <div className="container mx-auto px-6 py-12">
           {renderContent()}
         </div>
@@ -342,7 +341,7 @@ export default function CmsDemoPage() {
         <CmsLayout
           title={demoSections.find(s => s.id === currentView)?.title || 'Demo'}
           breadcrumbs={getBreadcrumbs()}
-          showSaveStatus={currentView !== 'overview'}
+          showSaveStatus={true}
           lastSaved={new Date()}
           isPreviewMode={isPreviewMode}
           onTogglePreview={() => setIsPreviewMode(!isPreviewMode)}
@@ -353,7 +352,7 @@ export default function CmsDemoPage() {
 
       {/* Navigation Overlay */}
       <AnimatePresence>
-        {currentView !== 'overview' && (
+        {true && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -362,10 +361,10 @@ export default function CmsDemoPage() {
           >
             <div className="glass-card p-4 flex items-center space-x-4">
               <button
-                onClick={() => setCurrentView('overview')}
+                onClick={() => setCurrentView('dashboard')}
                 className="btn-secondary text-sm px-3 py-2"
               >
-                ← Back to Overview
+                ← Back to Dashboard
               </button>
               
               <div className="flex items-center space-x-2">

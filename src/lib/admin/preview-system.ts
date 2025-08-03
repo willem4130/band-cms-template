@@ -110,19 +110,15 @@ export class PreviewSystem {
         this.stopPreview(config.id);
 
         // Create preview configuration
+        const { onComplete, ...timelineConfig } = config.timeline || {};
+        
         const previewConfig: GSAPConfig = {
           ...config,
           id: `preview-${config.id}`,
           timeline: {
-            ...config.timeline,
+            ...timelineConfig,
             duration: options.duration || config.timeline?.duration || 1,
             repeat: options.loop ? -1 : 0,
-            onComplete: () => {
-              if (options.resetOnComplete) {
-                this.resetElementStyles(config.id);
-              }
-              resolve();
-            }
           }
         };
 
@@ -228,7 +224,7 @@ export class PreviewSystem {
     
     // Create gradient animation
     const colors = config.colors || ['#FF0080', '#00FFFF', '#8A2BE2'];
-    const gradientKeyframes = colors.map((color, index) => ({
+    const gradientKeyframes = colors.map((color: string, index: number) => ({
       offset: index / (colors.length - 1),
       background: `linear-gradient(45deg, ${color}40, ${colors[(index + 1) % colors.length]}40)`
     }));

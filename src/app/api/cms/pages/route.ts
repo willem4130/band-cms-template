@@ -25,7 +25,7 @@ const createPageSchema = z.object({
   tenantId: z.string().min(1, 'Tenant ID is required'),
 });
 
-const updatePageSchema = createPageSchema.partial().omit(['tenantId']);
+const updatePageSchema = createPageSchema.partial().omit({ tenantId: true });
 
 const querySchema = z.object({
   page: z.string().optional().transform(val => val ? parseInt(val) : 1),
@@ -95,7 +95,7 @@ export async function GET(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid query parameters', details: error.errors },
+        { success: false, error: 'Invalid query parameters', details: error.issues },
         { status: 400 }
       );
     }
@@ -128,12 +128,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Prepare data for Prisma (convert metaKeywords array to JSON string)
+    const createData = {
+      ...data,
+      metaKeywords: data.metaKeywords ? JSON.stringify(data.metaKeywords) : JSON.stringify([]),
+      publishedAt: data.isPublished ? new Date() : null,
+    };
+
     // Create the page
     const page = await db.page.create({
-      data: {
-        ...data,
-        publishedAt: data.isPublished ? new Date() : null,
-      },
+      data: createData,
       select: {
         id: true,
         title: true,
@@ -162,7 +166,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.errors },
+        { success: false, error: 'Invalid request data', details: error.issues },
         { status: 400 }
       );
     }
@@ -202,16 +206,4 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
-// Middleware to add rate limiting to all requests
-export async function middleware(request: NextRequest) {
-  const ip = request.ip ?? request.headers.get('x-forwarded-for') ?? 'unknown';
-  
-  if (!checkRateLimit(ip)) {
-    return NextResponse.json(
-      { success: false, error: 'Rate limit exceeded' },
-      { status: 429 }
-    );
-  }
-
-  return NextResponse.next();
-}
+// Note: Rate limiting middleware should be implemented in middleware.ts file

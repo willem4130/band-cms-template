@@ -23,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${allFontVariables} antialiased`}>
-        <ThemeProvider defaultGenre="neutral" defaultDarkMode={false}>
+        <ThemeProvider defaultTheme="neonVoltage" defaultDarkMode={true}>
           {children}
         </ThemeProvider>
       </body>

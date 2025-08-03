@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma';
 import { z } from 'zod';
 
 const prisma = new PrismaClient();
@@ -23,11 +23,12 @@ const BandMemberUpdateSchema = z.object({
 // GET - Fetch specific band member
 export async function GET(
   request: NextRequest,
-  { params }: { params: { memberId: string } }
+  { params }: { params: Promise<{ memberId: string }> }
 ) {
   try {
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
+    const resolvedParams = await params;
 
     if (!tenantSlug) {
       return NextResponse.json(
@@ -38,7 +39,7 @@ export async function GET(
 
     const member = await prisma.bandMember.findFirst({
       where: {
-        id: params.memberId,
+        id: resolvedParams.memberId,
         band: {
           tenant: {
             slug: tenantSlug
@@ -87,11 +88,12 @@ export async function GET(
 // PUT - Update specific band member
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { memberId: string } }
+  { params }: { params: Promise<{ memberId: string }> }
 ) {
   try {
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
+    const resolvedParams = await params;
     
     if (!tenantSlug) {
       return NextResponse.json(
@@ -106,7 +108,7 @@ export async function PUT(
     // Verify member exists and belongs to tenant
     const existingMember = await prisma.bandMember.findFirst({
       where: {
-        id: params.memberId,
+        id: resolvedParams.memberId,
         band: {
           tenant: {
             slug: tenantSlug
@@ -124,7 +126,7 @@ export async function PUT(
 
     // Update member
     const updatedMember = await prisma.bandMember.update({
-      where: { id: params.memberId },
+      where: { id: resolvedParams.memberId },
       data: {
         ...validatedData,
         updatedAt: new Date()
@@ -149,7 +151,7 @@ export async function PUT(
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }
@@ -167,12 +169,13 @@ export async function PUT(
 // DELETE - Remove specific band member (soft delete)
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { memberId: string } }
+  { params }: { params: Promise<{ memberId: string }> }
 ) {
   try {
     const { searchParams } = new URL(request.url);
     const tenantSlug = searchParams.get('tenantSlug');
     const hardDelete = searchParams.get('hardDelete') === 'true';
+    const resolvedParams = await params;
     
     if (!tenantSlug) {
       return NextResponse.json(
@@ -184,7 +187,7 @@ export async function DELETE(
     // Verify member exists and belongs to tenant
     const existingMember = await prisma.bandMember.findFirst({
       where: {
-        id: params.memberId,
+        id: resolvedParams.memberId,
         band: {
           tenant: {
             slug: tenantSlug
@@ -203,7 +206,7 @@ export async function DELETE(
     if (hardDelete) {
       // Hard delete - completely remove from database
       await prisma.bandMember.delete({
-        where: { id: params.memberId }
+        where: { id: resolvedParams.memberId }
       });
 
       return NextResponse.json({
@@ -213,7 +216,7 @@ export async function DELETE(
     } else {
       // Soft delete - set as inactive and update left date
       const updatedMember = await prisma.bandMember.update({
-        where: { id: params.memberId },
+        where: { id: resolvedParams.memberId },
         data: {
           isActive: false,
           leftAt: new Date(),

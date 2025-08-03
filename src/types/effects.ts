@@ -3,6 +3,8 @@
  * Supporting the Neon Voltage brand and configurable GSAP system
  */
 
+import React from 'react';
+
 export interface EffectConfig {
   enabled: boolean;
   intensity: 'low' | 'medium' | 'high';
@@ -92,7 +94,8 @@ export interface WavyTextProps {
   text: string;
   config?: Partial<WavyTextConfig>;
   className?: string;
-  as?: keyof JSX.IntrinsicElements;
+  as?: React.ElementType;
+  style?: React.CSSProperties;
 }
 
 export interface FloatingParticlesProps {
@@ -135,6 +138,7 @@ export interface UseMagneticReturn {
   mousePosition: { x: number; y: number };
   isHovered: boolean;
   magneticStyle: React.CSSProperties;
+  bindElement: (element: HTMLElement | null) => void;
 }
 
 export interface UseWavyTextReturn {

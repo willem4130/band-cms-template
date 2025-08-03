@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { 
   Monitor,
   Tablet,
@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 export function CMSPreview() {
-  const { state, actions } = useCMS();
+  const { previewMode, setPreviewMode, togglePreview } = useCMS();
 
   const deviceSizes = {
     desktop: { width: '100%', height: '100%', label: 'Desktop', icon: Monitor },
@@ -33,7 +33,7 @@ export function CMSPreview() {
     mobile: { width: '375px', height: '667px', label: 'Mobile', icon: Smartphone }
   };
 
-  const currentDevice = deviceSizes[state.previewMode];
+  const currentDevice = deviceSizes[previewMode];
   const DeviceIcon = currentDevice.icon;
 
   return (
@@ -52,7 +52,7 @@ export function CMSPreview() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={actions.togglePreview}
+            onClick={togglePreview}
             className="text-gray-400 hover:text-white hover:bg-gray-800/50"
           >
             <EyeOff className="w-4 h-4" />
@@ -71,9 +71,9 @@ export function CMSPreview() {
                   size="sm"
                   className={cn(
                     "px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700/50",
-                    state.previewMode === key && "bg-gray-700 text-white"
+                    previewMode === key && "bg-gray-700 text-white"
                   )}
-                  onClick={() => actions.setPreviewMode(key as any)}
+                  onClick={() => setPreviewMode(key as any)}
                 >
                   <Icon className="w-4 h-4 mr-2" />
                   {device.label}
@@ -134,8 +134,8 @@ export function CMSPreview() {
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.3 }}
             style={{
-              width: state.previewMode === 'desktop' ? '100%' : currentDevice.width,
-              height: state.previewMode === 'desktop' ? '100%' : currentDevice.height,
+              width: previewMode === 'desktop' ? '100%' : currentDevice.width,
+              height: previewMode === 'desktop' ? '100%' : currentDevice.height,
               maxWidth: '100%',
               maxHeight: '100%'
             }}

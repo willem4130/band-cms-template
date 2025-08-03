@@ -6,7 +6,7 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { useCMS } from '@/contexts/cms-context';
+import { useMedia } from '@/contexts/media-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -34,16 +34,13 @@ import {
   MoreVertical
 } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
-import type { MediaItem } from '@/contexts/cms-context';
+import type { MediaItem } from '@/contexts/media-context';
 
 export function CMSMediaLibrary() {
   const { 
-    mediaLibrary, 
-    selectedMedia, 
-    uploadMedia, 
-    deleteMedia, 
-    selectMedia 
-  } = useCMS();
+    state: { mediaItems, selectedMedia },
+    actions: { addMediaItem, removeMediaItem, setSelectedMedia }
+  } = useMedia();
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchTerm, setSearchTerm] = useState('');
@@ -52,20 +49,23 @@ export function CMSMediaLibrary() {
   const [selectedItem, setSelectedItem] = useState<MediaItem | null>(null);
 
   // Filter media based on search and type
-  const filteredMedia = mediaLibrary.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.alt?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.caption?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = selectedType === 'all' || item.type === selectedType;
+  const filteredMedia = mediaItems.filter(item => {
+    const matchesSearch = item.filename.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         item.originalName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         item.alt?.toLowerCase().includes(searchTerm.toLowerCase());
+    const itemType = item.mimeType.startsWith('image/') ? 'image' : 
+                    item.mimeType.startsWith('video/') ? 'video' : 
+                    item.mimeType.startsWith('audio/') ? 'audio' : 'other';
+    const matchesType = selectedType === 'all' || itemType === selectedType;
     return matchesSearch && matchesType;
   });
 
   const getMediaStats = () => {
-    const total = mediaLibrary.length;
-    const images = mediaLibrary.filter(item => item.type === 'image').length;
-    const videos = mediaLibrary.filter(item => item.type === 'video').length;
-    const audio = mediaLibrary.filter(item => item.type === 'audio').length;
-    const totalSize = mediaLibrary.reduce((acc, item) => acc + item.size, 0);
+    const total = mediaItems.length;
+    const images = mediaItems.filter(item => item.mimeType.startsWith('image/')).length;
+    const videos = mediaItems.filter(item => item.mimeType.startsWith('video/')).length;
+    const audio = mediaItems.filter(item => item.mimeType.startsWith('audio/')).length;
+    const totalSize = mediaItems.reduce((acc, item) => acc + item.size, 0);
 
     return { total, images, videos, audio, totalSize };
   };
@@ -84,21 +84,21 @@ export function CMSMediaLibrary() {
     if (multi) {
       const isSelected = selectedMedia.some(m => m.id === item.id);
       if (isSelected) {
-        selectMedia(selectedMedia.filter(m => m.id !== item.id));
+        setSelectedMedia(selectedMedia.filter(m => m.id !== item.id));
       } else {
-        selectMedia([...selectedMedia, item]);
+        setSelectedMedia([...selectedMedia, item]);
       }
     } else {
-      selectMedia([item]);
+      setSelectedMedia([item]);
       setSelectedItem(item);
     }
   };
 
   const handleDelete = async (items: MediaItem[]) => {
     if (confirm(`Delete ${items.length} file(s)? This action cannot be undone.`)) {
-      await deleteMedia(items.map(item => item.id));
+      items.forEach(item => removeMediaItem(item.id));
       setSelectedItem(null);
-      selectMedia([]);
+      setSelectedMedia([]);
     }
   };
 
@@ -331,12 +331,10 @@ function MediaGridItem({
   onSelect: (item: MediaItem, multi?: boolean) => void; 
 }) {
   const getIcon = () => {
-    switch (item.type) {
-      case 'image': return Image;
-      case 'video': return Video;
-      case 'audio': return Music;
-      default: return File;
-    }
+    if (item.mimeType.startsWith('image/')) return Image;
+    if (item.mimeType.startsWith('video/')) return Video;
+    if (item.mimeType.startsWith('audio/')) return Music;
+    return File;
   };
 
   const Icon = getIcon();
@@ -350,10 +348,10 @@ function MediaGridItem({
     >
       <CardContent className="p-0">
         <div className="aspect-square bg-gray-100 dark:bg-gray-800 rounded-t-lg flex items-center justify-center relative overflow-hidden">
-          {item.type === 'image' ? (
+          {item.mimeType.startsWith('image/') ? (
             <img 
               src={item.url} 
-              alt={item.alt || item.name}
+              alt={item.alt || item.originalName}
               className="w-full h-full object-cover"
             />
           ) : (
@@ -372,10 +370,10 @@ function MediaGridItem({
         
         <div className="p-3">
           <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-            {item.name}
+            {item.originalName}
           </p>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {item.type.toUpperCase()} • {(item.size / 1024).toFixed(1)} KB
+            {item.mimeType.split('/')[0].toUpperCase()} • {(item.size / 1024).toFixed(1)} KB
           </p>
         </div>
       </CardContent>
@@ -395,12 +393,10 @@ function MediaListItem({
   isLast: boolean;
 }) {
   const getIcon = () => {
-    switch (item.type) {
-      case 'image': return Image;
-      case 'video': return Video;
-      case 'audio': return Music;
-      default: return File;
-    }
+    if (item.mimeType.startsWith('image/')) return Image;
+    if (item.mimeType.startsWith('video/')) return Video;
+    if (item.mimeType.startsWith('audio/')) return Music;
+    return File;
   };
 
   const Icon = getIcon();
@@ -423,10 +419,10 @@ function MediaListItem({
       </div>
       
       <div className="w-12 h-12 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center overflow-hidden">
-        {item.type === 'image' ? (
+        {item.mimeType.startsWith('image/') ? (
           <img 
             src={item.url} 
-            alt={item.alt || item.name}
+            alt={item.alt || item.originalName}
             className="w-full h-full object-cover"
           />
         ) : (
@@ -436,10 +432,10 @@ function MediaListItem({
       
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-          {item.name}
+          {item.originalName}
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          {item.type.toUpperCase()} • {(item.size / 1024).toFixed(1)} KB • {item.uploadedAt.toLocaleDateString()}
+          {item.mimeType.split('/')[0].toUpperCase()} • {(item.size / 1024).toFixed(1)} KB • {item.createdAt.toLocaleDateString()}
         </p>
       </div>
       
@@ -462,15 +458,13 @@ function MediaDetailsPanel({
   onDelete: () => void; 
 }) {
   const [alt, setAlt] = useState(item.alt || '');
-  const [caption, setCaption] = useState(item.caption || '');
+  const [caption, setCaption] = useState('');
 
   const getIcon = () => {
-    switch (item.type) {
-      case 'image': return Image;
-      case 'video': return Video;
-      case 'audio': return Music;
-      default: return File;
-    }
+    if (item.mimeType.startsWith('image/')) return Image;
+    if (item.mimeType.startsWith('video/')) return Video;
+    if (item.mimeType.startsWith('audio/')) return Music;
+    return File;
   };
 
   const Icon = getIcon();
@@ -488,10 +482,10 @@ function MediaDetailsPanel({
       <CardContent className="space-y-4">
         {/* Preview */}
         <div className="aspect-square bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center overflow-hidden">
-          {item.type === 'image' ? (
+          {item.mimeType.startsWith('image/') ? (
             <img 
               src={item.url} 
-              alt={item.alt || item.name}
+              alt={item.alt || item.originalName}
               className="w-full h-full object-cover"
             />
           ) : (
@@ -503,28 +497,20 @@ function MediaDetailsPanel({
         <div className="space-y-2 text-sm">
           <div>
             <span className="font-medium text-gray-700 dark:text-gray-300">Filename:</span>
-            <p className="text-gray-600 dark:text-gray-400">{item.name}</p>
+            <p className="text-gray-600 dark:text-gray-400">{item.originalName}</p>
           </div>
           <div>
             <span className="font-medium text-gray-700 dark:text-gray-300">Type:</span>
-            <p className="text-gray-600 dark:text-gray-400">{item.type.toUpperCase()}</p>
+            <p className="text-gray-600 dark:text-gray-400">{item.mimeType.split('/')[0].toUpperCase()}</p>
           </div>
           <div>
             <span className="font-medium text-gray-700 dark:text-gray-300">Size:</span>
             <p className="text-gray-600 dark:text-gray-400">{(item.size / 1024).toFixed(1)} KB</p>
           </div>
-          {item.dimensions && (
-            <div>
-              <span className="font-medium text-gray-700 dark:text-gray-300">Dimensions:</span>
-              <p className="text-gray-600 dark:text-gray-400">
-                {item.dimensions.width} × {item.dimensions.height}
-              </p>
-            </div>
-          )}
           <div>
             <span className="font-medium text-gray-700 dark:text-gray-300">Uploaded:</span>
             <p className="text-gray-600 dark:text-gray-400">
-              {item.uploadedAt.toLocaleDateString()}
+              {item.createdAt.toLocaleDateString()}
             </p>
           </div>
         </div>
@@ -583,20 +569,32 @@ function MediaDetailsPanel({
 }
 
 function MediaUploadModal({ onClose }: { onClose: () => void }) {
-  const { uploadMedia } = useCMS();
+  const { actions: { addMediaItem } } = useMedia();
   const [uploading, setUploading] = useState(false);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     setUploading(true);
     try {
-      await uploadMedia(acceptedFiles);
+      // TODO: Implement file upload logic
+      acceptedFiles.forEach(file => {
+        const mediaItem = {
+          id: Date.now().toString(),
+          filename: file.name,
+          originalName: file.name,
+          mimeType: file.type,
+          size: file.size,
+          url: URL.createObjectURL(file),
+          createdAt: new Date()
+        };
+        addMediaItem(mediaItem);
+      });
       onClose();
     } catch (error) {
       console.error('Upload failed:', error);
     } finally {
       setUploading(false);
     }
-  }, [uploadMedia, onClose]);
+  }, [addMediaItem, onClose]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

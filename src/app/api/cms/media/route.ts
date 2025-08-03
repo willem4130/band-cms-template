@@ -155,7 +155,7 @@ export async function GET(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid query parameters', details: error.errors },
+        { success: false, error: 'Invalid query parameters', details: error.issues },
         { status: 400 }
       );
     }
@@ -201,9 +201,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Prepare data for Prisma (convert tags array to JSON string)
+    const createData = {
+      ...data,
+      tags: JSON.stringify(data.tags),
+    };
+
     // Create media record
     const media = await db.media.create({
-      data,
+      data: createData,
       select: {
         id: true,
         filename: true,
@@ -240,7 +246,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.errors },
+        { success: false, error: 'Invalid request data', details: error.issues },
         { status: 400 }
       );
     }
@@ -316,10 +322,11 @@ export async function PUT(request: NextRequest) {
             select: { tags: true },
           });
           if (media) {
-            const newTags = [...new Set([...media.tags, ...data.tags])];
+            const existingTags = media.tags ? JSON.parse(media.tags) : [];
+            const newTags = [...new Set([...existingTags, ...data.tags])];
             await db.media.update({
               where: { id: mediaId },
-              data: { tags: newTags },
+              data: { tags: JSON.stringify(newTags) },
             });
           }
         }
@@ -340,10 +347,11 @@ export async function PUT(request: NextRequest) {
             select: { tags: true },
           });
           if (media) {
-            const newTags = media.tags.filter(tag => !data.tags!.includes(tag));
+            const existingTags: string[] = media.tags ? JSON.parse(media.tags) : [];
+            const newTags = existingTags.filter((tag: string) => !data.tags!.includes(tag));
             await db.media.update({
               where: { id: mediaId },
-              data: { tags: newTags },
+              data: { tags: JSON.stringify(newTags) },
             });
           }
         }
@@ -367,7 +375,7 @@ export async function PUT(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request data', details: error.errors },
+        { success: false, error: 'Invalid request data', details: error.issues },
         { status: 400 }
       );
     }
@@ -379,42 +387,4 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-// GET /api/cms/media/folders - Get folder structure
-export async function folders(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get('tenantId');
-
-    if (!tenantId) {
-      return NextResponse.json(
-        { success: false, error: 'Tenant ID is required' },
-        { status: 400 }
-      );
-    }
-
-    const folders = await db.media.findMany({
-      where: {
-        tenantId,
-        folder: { not: null },
-      },
-      select: { folder: true },
-      distinct: ['folder'],
-    });
-
-    const folderList = folders
-      .map(f => f.folder)
-      .filter(Boolean)
-      .sort();
-
-    return NextResponse.json({
-      success: true,
-      data: folderList,
-    });
-  } catch (error) {
-    console.error('Media folders error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
-}
+// Note: Folders functionality moved to separate API route /api/cms/media/folders

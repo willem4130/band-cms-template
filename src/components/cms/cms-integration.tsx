@@ -5,9 +5,9 @@
 
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import { ErrorBoundary } from '@/components/error/error-boundary';
-import { useCMS } from '@/contexts/cms-context';
+import { useCMS } from '@/contexts/cms-provider';
 import { CMSLayout } from './cms-layout';
 // Database health checks should be done via API calls, not direct client access
 import { clientConfig } from '@/lib/config/client-env';
@@ -24,88 +24,164 @@ export function CMSIntegration({
   tenantId = 'default',
   initialData 
 }: CMSIntegrationProps) {
-  const { actions } = useCMS();
+  // Only log when tenant changes, not on every render
+  const lastTenantRef = useRef<string>('');
+  const renderCountRef = useRef(0);
+  renderCountRef.current++;
+  
+  if (lastTenantRef.current !== tenantId) {
+    console.log('CMSIntegration component initialized for tenant:', tenantId, 'render count:', renderCountRef.current);
+    lastTenantRef.current = tenantId;
+  } else if (renderCountRef.current > 10) {
+    // Only warn about excessive renders after initial setup
+    console.warn('CMSIntegration excessive re-renders detected:', renderCountRef.current, 'for tenant:', tenantId);
+  }
+  
+  const cmsContext = useCMS();
+  
+  // Destructure with stable references
+  const { 
+    setLoading, 
+    addNotification, 
+    togglePreview, 
+    toggleMediaLibrary,
+    markSaved,
+    showPreview,
+    mediaLibraryOpen,
+    hasUnsavedChanges 
+  } = cmsContext;
 
-  // Initialize CMS system
-  useEffect(() => {
-    const initializeCMS = async () => {
-      try {
-        actions.setLoading(true);
+  // Track initialization to prevent multiple runs
+  const initializationRef = useRef<{
+    initialized: boolean;
+    tenantId: string;
+  }>({
+    initialized: false,
+    tenantId: ''
+  });
 
-        // Check system health
-        const isHealthy = await performHealthCheck();
-        
-        if (!isHealthy) {
-          actions.addNotification({
-            type: 'warning',
-            title: 'System Warning',
-            message: 'Some system components may not be functioning optimally.',
-          });
-        }
-
-        // Load initial data if provided
-        if (initialData) {
-          await loadInitialData(initialData);
-        }
-
-        // Setup keyboard shortcuts
-        setupKeyboardShortcuts();
-
-        // Setup auto-save
-        setupAutoSave();
-
-        // Setup analytics tracking - temporarily disabled for BigInt fix
-        // if (clientConfig.features.analytics) {
-        //   setupAnalyticsTracking(tenantId);
-        // }
-
-        actions.addNotification({
-          type: 'success',
-          title: 'CMS Ready',
-          message: 'Content management system initialized successfully.',
-        });
-
-      } catch (error) {
-        console.error('CMS initialization failed:', error);
-        actions.addNotification({
-          type: 'error',
-          title: 'Initialization Error',
-          message: 'Failed to initialize CMS. Please refresh the page.',
-        });
-      } finally {
-        actions.setLoading(false);
-      }
+  // Store initial data in ref to avoid dependency array issues
+  const initialDataRef = useRef(initialData);
+  
+  // Store context functions in refs to prevent useCallback dependency issues
+  const contextFunctionsRef = useRef({
+    setLoading,
+    addNotification
+  });
+  
+  // Update refs when context functions change
+  React.useEffect(() => {
+    contextFunctionsRef.current = {
+      setLoading,
+      addNotification
     };
+  }, [setLoading, addNotification]);
+  
+  // Update ref when initialData changes (but don't trigger re-initialization)
+  React.useEffect(() => {
+    initialDataRef.current = initialData;
+  }, [initialData]);
 
+  // Stable initialization function - run once per tenant
+  const initializeCMS = useCallback(async () => {
+    // Prevent multiple initializations for the same tenant
+    if (initializationRef.current.initialized && initializationRef.current.tenantId === tenantId) {
+      console.log('CMS already initialized for tenant:', tenantId);
+      return;
+    }
+
+    console.log('Initializing CMS for tenant:', tenantId);
+
+    try {
+      // Mark as initialized FIRST to prevent race conditions
+      initializationRef.current = {
+        initialized: true,
+        tenantId: tenantId
+      };
+
+      contextFunctionsRef.current.setLoading(true);
+
+      // Check system health - TEMPORARILY DISABLED to prevent infinite loop
+      // const isHealthy = await performHealthCheck();
+      
+      // if (!isHealthy) {
+      //   contextFunctionsRef.current.addNotification({
+      //     type: 'warning',
+      //     title: 'System Warning',
+      //     message: 'Some system components may not be functioning optimally.',
+      //   });
+      // }
+
+      // Load initial data if provided - using ref to avoid dependency issues
+      if (initialDataRef.current) {
+        await loadInitialData(initialDataRef.current);
+      }
+
+      // Setup keyboard shortcuts
+      setupKeyboardShortcuts();
+
+      // Setup auto-save
+      setupAutoSave();
+
+      // Setup analytics tracking - temporarily disabled for BigInt fix
+      // if (clientConfig.features.analytics) {
+      //   setupAnalyticsTracking(tenantId);
+      // }
+
+      contextFunctionsRef.current.addNotification({
+        type: 'success',
+        title: 'CMS Ready',
+        message: 'Content management system initialized successfully.',
+      });
+
+    } catch (error) {
+      console.error('CMS initialization failed:', error);
+      contextFunctionsRef.current.addNotification({
+        type: 'error',
+        title: 'Initialization Error',
+        message: 'Failed to initialize CMS. Please refresh the page.',
+      });
+      // Reset initialization flag on failure
+      initializationRef.current.initialized = false;
+    } finally {
+      contextFunctionsRef.current.setLoading(false);
+    }
+  }, [tenantId]); // Only depend on tenantId - stable dependencies
+
+  // Initialize CMS system with proper dependency management
+  useEffect(() => {
     initializeCMS();
-  }, [actions, tenantId, initialData]);
+  }, [initializeCMS]);
 
-  return (
-    <ErrorBoundary
-      level="critical"
-      onError={(error, errorInfo) => {
-        // Log critical CMS errors
-        console.error('CMS Critical Error:', { error, errorInfo });
-      }}
-    >
-      <CMSSystemProvider tenantId={tenantId}>
-        {children || <CMSLayout />}
-      </CMSSystemProvider>
-    </ErrorBoundary>
-  );
-}
+  // Stable save handler
+  const handleSave = useCallback(async () => {
+    if (!hasUnsavedChanges) return;
 
-// System provider with additional CMS-specific functionality
-function CMSSystemProvider({ 
-  children, 
-  tenantId 
-}: { 
-  children: React.ReactNode;
-  tenantId: string;
-}) {
-  const { actions, state } = useCMS();
+    try {
+      setLoading(true);
+      
+      // Implement your save logic here
+      // This would typically save to your API/database
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate save
+      
+      markSaved();
+      addNotification({
+        type: 'success',
+        title: 'Saved',
+        message: 'Changes saved successfully.',
+      });
+    } catch (error) {
+      addNotification({
+        type: 'error',
+        title: 'Save Failed',
+        message: 'Failed to save changes. Please try again.',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [hasUnsavedChanges, setLoading, markSaved, addNotification]);
 
-  // Handle system-wide keyboard shortcuts
+  // Handle system-wide keyboard shortcuts and event listeners
   useEffect(() => {
     const handleKeyboard = (event: KeyboardEvent) => {
       // Ctrl/Cmd + S - Save
@@ -117,62 +193,34 @@ function CMSSystemProvider({
       // Ctrl/Cmd + P - Toggle Preview
       if ((event.ctrlKey || event.metaKey) && event.key === 'p') {
         event.preventDefault();
-        actions.togglePreview();
+        togglePreview();
       }
 
       // Ctrl/Cmd + M - Toggle Media Library
       if ((event.ctrlKey || event.metaKey) && event.key === 'm') {
         event.preventDefault();
-        actions.toggleMediaLibrary();
+        toggleMediaLibrary();
       }
 
       // Escape - Close modals/panels
       if (event.key === 'Escape') {
-        if (state.mediaLibraryOpen) {
-          actions.toggleMediaLibrary(false);
+        if (mediaLibraryOpen) {
+          toggleMediaLibrary(false);
         }
-        if (state.showPreview) {
-          actions.togglePreview();
+        if (showPreview) {
+          togglePreview();
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyboard);
     return () => window.removeEventListener('keydown', handleKeyboard);
-  }, [actions, state]);
-
-  // Handle save functionality
-  const handleSave = async () => {
-    if (!state.hasUnsavedChanges) return;
-
-    try {
-      actions.setLoading(true);
-      
-      // Implement your save logic here
-      // This would typically save to your API/database
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate save
-      
-      actions.markSaved();
-      actions.addNotification({
-        type: 'success',
-        title: 'Saved',
-        message: 'Changes saved successfully.',
-      });
-    } catch (error) {
-      actions.addNotification({
-        type: 'error',
-        title: 'Save Failed',
-        message: 'Failed to save changes. Please try again.',
-      });
-    } finally {
-      actions.setLoading(false);
-    }
-  };
+  }, [handleSave, togglePreview, toggleMediaLibrary, mediaLibraryOpen, showPreview]);
 
   // Handle beforeunload for unsaved changes
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (state.hasUnsavedChanges) {
+      if (hasUnsavedChanges) {
         event.preventDefault();
         event.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
       }
@@ -180,10 +228,21 @@ function CMSSystemProvider({
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [state.hasUnsavedChanges]);
+  }, [hasUnsavedChanges]);
 
-  return <>{children}</>;
+  return (
+    <ErrorBoundary
+      level="critical"
+      onError={(error, errorInfo) => {
+        // Log critical CMS errors
+        console.error('CMS Critical Error:', { error, errorInfo });
+      }}
+    >
+      {children || <CMSLayout />}
+    </ErrorBoundary>
+  );
 }
+
 
 // Helper functions
 
@@ -208,9 +267,12 @@ async function performHealthCheck(): Promise<boolean> {
 
 async function checkAPIHealth(): Promise<boolean> {
   try {
+    console.log('Making health check API call...');
     const response = await fetch('/api/health');
+    console.log('Health check response:', response.status);
     return response.ok;
-  } catch {
+  } catch (error) {
+    console.log('Health check failed:', error);
     return false;
   }
 }
@@ -278,7 +340,7 @@ function setupAnalyticsTracking(tenantId: string): void {
 }
 
 // Export individual components for flexibility
-export { CMSSystemProvider };
+// CMSSystemProvider removed - functionality moved to main CMSIntegration component
 
 // Default export
 export default CMSIntegration;

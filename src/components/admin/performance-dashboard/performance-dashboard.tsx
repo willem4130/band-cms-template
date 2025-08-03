@@ -312,7 +312,7 @@ export default function PerformanceDashboard({ compact = false }: PerformanceDas
               <TrendingUp className="w-4 h-4 mr-2" />
               Performance Report
             </CardTitle>
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+            <Select value={selectedPeriod} onValueChange={(value) => setSelectedPeriod(value as any)}>
               <SelectTrigger className="w-32 bg-gray-800 border-gray-700 text-white text-xs">
                 <SelectValue />
               </SelectTrigger>

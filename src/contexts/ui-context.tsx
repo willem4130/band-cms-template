@@ -5,7 +5,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useReducer, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useMemo } from 'react';
 
 // UI State Interface
 export interface UIState {
@@ -66,27 +66,30 @@ const UIContext = createContext<{
 export function UIProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(uiReducer, initialUIState);
 
-  // Action creators
-  const actions = {
-    setActiveView: useCallback((view: UIState['activeView']) => {
+  // Action creators (memoized to prevent re-renders)
+  const actions = useMemo(() => ({
+    setActiveView: (view: UIState['activeView']) => {
       dispatch({ type: 'SET_ACTIVE_VIEW', payload: view });
-    }, []),
+    },
 
-    toggleSidebar: useCallback(() => {
+    toggleSidebar: () => {
       dispatch({ type: 'TOGGLE_SIDEBAR' });
-    }, []),
+    },
 
-    setPreviewMode: useCallback((mode: UIState['previewMode']) => {
+    setPreviewMode: (mode: UIState['previewMode']) => {
       dispatch({ type: 'SET_PREVIEW_MODE', payload: mode });
-    }, []),
+    },
 
-    togglePreview: useCallback(() => {
+    togglePreview: () => {
       dispatch({ type: 'TOGGLE_PREVIEW' });
-    }, []),
-  };
+    },
+  }), []);
+
+  // Memoize provider value to prevent unnecessary re-renders
+  const value = useMemo(() => ({ state, dispatch, actions }), [state, actions]);
 
   return (
-    <UIContext.Provider value={{ state, dispatch, actions }}>
+    <UIContext.Provider value={value}>
       {children}
     </UIContext.Provider>
   );

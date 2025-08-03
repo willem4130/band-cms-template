@@ -34,7 +34,7 @@ export function MagneticButton({
   };
 
   // GSAP timeline for smooth animations
-  const magneticTimeline = useRef<gsap.core.Timeline>();
+  const magneticTimeline = useRef<gsap.core.Timeline | null>(null);
 
   // Initialize GSAP timeline
   useEffect(() => {
@@ -46,8 +46,8 @@ export function MagneticButton({
     
     // Set initial state
     gsap.set(buttonRef.current, {
-      transformOrigin: 'center center',
-      ...getGSAPSettings()
+      ...getGSAPSettings(),
+      transformOrigin: 'center center'
     });
 
     return () => {
@@ -69,10 +69,10 @@ export function MagneticButton({
     
     // Initial magnetic attraction
     gsap.to(buttonRef.current, {
+      ...getGSAPSettings(),
       scale: magneticConfig.scaleFactor,
       duration: 0.3,
-      ease: 'power2.out',
-      ...getGSAPSettings()
+      ease: 'power2.out'
     });
 
     // Add glow effect
@@ -93,14 +93,14 @@ export function MagneticButton({
     
     // Return to original position and scale
     gsap.to(buttonRef.current, {
+      ...getGSAPSettings(),
       x: 0,
       y: 0,
       rotation: 0,
       scale: 1,
       boxShadow: 'none',
       duration: magneticConfig.returnSpeed,
-      ease: 'elastic.out(1, 0.3)',
-      ...getGSAPSettings()
+      ease: 'elastic.out(1, 0.3)'
     });
   }, [magneticConfig, config.globalSettings.reduceMotion, getGSAPSettings]);
 
@@ -133,12 +133,12 @@ export function MagneticButton({
       
       // Apply smooth magnetic transformation
       gsap.to(buttonRef.current, {
+        ...getGSAPSettings(),
         x: pullX,
         y: pullY,
         rotation: rotationAmount,
         duration: 0.3,
-        ease: 'power2.out',
-        ...getGSAPSettings()
+        ease: 'power2.out'
       });
     }
   }, [isHovered, disabled, magneticConfig, config.globalSettings.reduceMotion, getGSAPSettings]);

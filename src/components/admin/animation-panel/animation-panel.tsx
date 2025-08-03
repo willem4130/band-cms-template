@@ -370,7 +370,7 @@ export default function AnimationPanel({ compact = false, showAdvanced = false }
                     X: {currentConfig.to?.x || 0}
                   </Label>
                   <Slider
-                    value={[currentConfig.to?.x || 0]}
+                    value={[Number(currentConfig.to?.x) || 0]}
                     onValueChange={(value) => handleConfigChange('to.x', value[0])}
                     max={ANIMATION_CONSTRAINTS.x.max}
                     min={ANIMATION_CONSTRAINTS.x.min}
@@ -383,7 +383,7 @@ export default function AnimationPanel({ compact = false, showAdvanced = false }
                     Y: {currentConfig.to?.y || 0}
                   </Label>
                   <Slider
-                    value={[currentConfig.to?.y || 0]}
+                    value={[Number(currentConfig.to?.y) || 0]}
                     onValueChange={(value) => handleConfigChange('to.y', value[0])}
                     max={ANIMATION_CONSTRAINTS.y.max}
                     min={ANIMATION_CONSTRAINTS.y.min}

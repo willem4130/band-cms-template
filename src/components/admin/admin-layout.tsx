@@ -62,7 +62,7 @@ export default function AdminLayout() {
     resetToDefaults
   } = useAdminConfig();
 
-  const { performanceScore, isHealthy, alertCount } = usePerformanceMetrics();
+  const { performanceScore, isHealthy, alerts } = usePerformanceMetrics();
   const { isPreviewEnabled, stopPreview } = usePreviewMode();
   
   const [isCompact, setIsCompact] = useState(config.ui.compactMode);
@@ -172,9 +172,9 @@ export default function AdminLayout() {
               </div>
               
               {/* Alert Count */}
-              {alertCount > 0 && (
+              {alerts.length > 0 && (
                 <Badge variant="destructive" className="px-1 py-0 text-xs">
-                  {alertCount}
+                  {alerts.length}
                 </Badge>
               )}
             </div>
@@ -188,7 +188,6 @@ export default function AdminLayout() {
                 id="preview-mode"
                 checked={previewMode && isPreviewEnabled}
                 onCheckedChange={setPreviewMode}
-                size="sm"
               />
               {previewMode && (
                 <Button
@@ -253,7 +252,7 @@ export default function AdminLayout() {
 
         {/* Main Content */}
         <div className="flex-1 overflow-hidden">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
+          <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as any)} className="h-full flex flex-col">
             <TabsList className="grid w-full grid-cols-4 bg-gray-900 border-b border-gray-800 rounded-none">
               <TabsTrigger 
                 value="animations" 
