@@ -1,228 +1,236 @@
 /**
- * Health Check API
- * Production-ready health monitoring endpoint
+ * Health Check API Endpoint
+ * Production-ready health monitoring endpoint with comprehensive checks
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { checkDatabaseHealth } from '@/lib/db/client';
-import { config } from '@/lib/config/env';
+import { getHealthMonitor } from '@/lib/monitoring/health-monitor';
+import { config } from '@/lib/config/environment';
 
-interface HealthStatus {
-  status: 'healthy' | 'degraded' | 'unhealthy';
-  timestamp: string;
-  uptime: number;
-  version: string;
-  environment: string;
-  checks: {
-    database: {
-      status: 'up' | 'down';
-      responseTime?: number;
-      error?: string;
-    };
-    filesystem: {
-      status: 'up' | 'down';
-      error?: string;
-    };
-    environment: {
-      status: 'up' | 'down';
-      missing?: string[];
-    };
-    memory: {
-      status: 'up' | 'down';
-      usage: {
-        rss: number;
-        heapTotal: number;
-        heapUsed: number;
-        external: number;
-      };
-    };
-  };
-}
+// Health check response cache
+let healthCache: {
+  data: any;
+  timestamp: number;
+} | null = null;
 
-// GET /api/health - System health check
+const CACHE_TTL = 10000; // 10 seconds
+
+/**
+ * GET /api/health
+ * Returns system health status
+ */
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const startTime = Date.now();
-  
   try {
-    // Initialize health status
-    const health: HealthStatus = {
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-      version: process.env.npm_package_version || '1.0.0',
-      environment: config.env.isDevelopment ? 'development' : 'production',
-      checks: {
-        database: { status: 'up' },
-        filesystem: { status: 'up' },
-        environment: { status: 'up' },
-        memory: { 
-          status: 'up',
-          usage: {
-            rss: 0,
-            heapTotal: 0,
-            heapUsed: 0,
-            external: 0,
+    const searchParams = request.nextUrl.searchParams;
+    const detailed = searchParams.get('detailed') === 'true';
+    const service = searchParams.get('service');
+    const skipCache = searchParams.get('skipCache') === 'true';
+    
+    // Return cached result if available and fresh
+    if (!skipCache && healthCache && (Date.now() - healthCache.timestamp) < CACHE_TTL) {
+      return NextResponse.json(
+        detailed ? healthCache.data : { status: healthCache.data.overall },
+        { 
+          status: healthCache.data.overall === 'healthy' ? 200 : 503,
+          headers: {
+            'Cache-Control': 'public, max-age=10, stale-while-revalidate=30',
+            'X-Health-Cache': 'hit'
           }
-        },
-      },
+        }
+      );
+    }
+
+    const monitor = getHealthMonitor();
+    
+    // Get health status
+    const health = await monitor.checkHealth();
+    
+    // Store health metrics in database (async, don't wait)
+    monitor.storeHealthMetrics(health).catch(error => {
+      console.error('Failed to store health metrics:', error);
+    });
+    
+    // Update cache
+    healthCache = {
+      data: health,
+      timestamp: Date.now()
     };
 
-    // Check database connectivity
-    try {
-      const dbStart = Date.now();
-      const isDbHealthy = await checkDatabaseHealth();
-      const dbResponseTime = Date.now() - dbStart;
-      
-      if (isDbHealthy) {
-        health.checks.database = {
-          status: 'up',
-          responseTime: dbResponseTime,
-        };
-      } else {
-        health.checks.database = {
-          status: 'down',
-          error: 'Database connection failed',
-        };
-        health.status = 'degraded';
+    // Filter by service if requested
+    if (service && detailed) {
+      const serviceHealth = health.services.find(s => s.service === service);
+      if (!serviceHealth) {
+        return NextResponse.json(
+          { error: `Service '${service}' not found` },
+          { status: 404 }
+        );
       }
-    } catch (error) {
-      health.checks.database = {
-        status: 'down',
-        error: error instanceof Error ? error.message : 'Unknown database error',
-      };
-      health.status = 'unhealthy';
-    }
-
-    // Check filesystem access
-    try {
-      const fs = await import('fs');
-      const tempFile = '/tmp/health-check-' + Date.now();
-      fs.writeFileSync(tempFile, 'health check');
-      fs.unlinkSync(tempFile);
-      health.checks.filesystem.status = 'up';
-    } catch (error) {
-      health.checks.filesystem = {
-        status: 'down',
-        error: error instanceof Error ? error.message : 'Filesystem error',
-      };
-      health.status = 'degraded';
-    }
-
-    // Check environment variables
-    try {
-      const requiredEnvVars = [
-        'DATABASE_URL',
-        'NEXTAUTH_URL',
-        'NEXTAUTH_SECRET',
-      ];
       
-      const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
-      
-      if (missingVars.length === 0) {
-        health.checks.environment.status = 'up';
-      } else {
-        health.checks.environment = {
-          status: 'down',
-          missing: missingVars,
-        };
-        health.status = 'degraded';
-      }
-    } catch (error) {
-      health.checks.environment = {
-        status: 'down',
-        missing: ['Environment check failed'],
-      };
-      health.status = 'degraded';
+      return NextResponse.json(serviceHealth, {
+        status: serviceHealth.status === 'healthy' ? 200 : 503,
+        headers: {
+          'Cache-Control': 'public, max-age=10',
+          'X-Health-Cache': 'miss'
+        }
+      });
     }
-
-    // Check memory usage
-    try {
-      const memUsage = process.memoryUsage();
-      const memoryLimitMB = 512; // 512MB limit
-      const heapUsedMB = memUsage.heapUsed / 1024 / 1024;
-      
-      health.checks.memory = {
-        status: heapUsedMB < memoryLimitMB ? 'up' : 'down',
-        usage: {
-          rss: Math.round(memUsage.rss / 1024 / 1024),
-          heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024),
-          heapUsed: Math.round(memUsage.heapUsed / 1024 / 1024),
-          external: Math.round(memUsage.external / 1024 / 1024),
-        },
-      };
-
-      if (heapUsedMB >= memoryLimitMB) {
-        health.status = 'degraded';
-      }
-    } catch (error) {
-      health.checks.memory = {
-        status: 'down',
-        usage: { rss: 0, heapTotal: 0, heapUsed: 0, external: 0 },
-      };
-      health.status = 'degraded';
-    }
-
-    // Determine overall status
-    const failedChecks = Object.values(health.checks).filter(check => check.status === 'down');
-    if (failedChecks.length > 0) {
-      health.status = failedChecks.length >= 2 ? 'unhealthy' : 'degraded';
-    }
-
-    // Return appropriate HTTP status code
-    let httpStatus = 200;
-    if (health.status === 'degraded') httpStatus = 207; // Multi-Status
-    if (health.status === 'unhealthy') httpStatus = 503; // Service Unavailable
-
-    // Add response time
-    const responseTime = Date.now() - startTime;
-
-    return NextResponse.json({
-      ...health,
-      responseTime,
-    }, { 
+    
+    // Return appropriate response based on detail level
+    const responseData = detailed ? health : {
+      status: health.overall,
+      timestamp: health.timestamp,
+      uptime: health.uptime,
+      version: config.app.version
+    };
+    
+    const httpStatus = health.overall === 'healthy' ? 200 : 503;
+    
+    return NextResponse.json(responseData, {
       status: httpStatus,
       headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0',
-      },
+        'Cache-Control': 'public, max-age=10, stale-while-revalidate=30',
+        'X-Health-Cache': 'miss',
+        'X-Health-Status': health.overall,
+        'X-Service-Count': health.services.length.toString(),
+        'X-Uptime': Math.floor(health.uptime / 1000).toString()
+      }
     });
-
-  } catch (error) {
-    console.error('Health check error:', error);
     
-    return NextResponse.json({
-      status: 'unhealthy',
-      timestamp: new Date().toISOString(),
-      error: error instanceof Error ? error.message : 'Unknown error',
-      responseTime: Date.now() - startTime,
-    }, { 
-      status: 503,
-      headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0',
+  } catch (error) {
+    console.error('Health check failed:', error);
+    
+    return NextResponse.json(
+      {
+        status: 'unhealthy',
+        error: 'Health check system failure',
+        timestamp: new Date().toISOString()
       },
-    });
+      { 
+        status: 503,
+        headers: {
+          'Cache-Control': 'no-cache',
+          'X-Health-Status': 'unhealthy'
+        }
+      }
+    );
   }
 }
 
-// HEAD /api/health - Quick health check (no body)
-export async function HEAD(request: NextRequest): Promise<NextResponse> {
+/**
+ * POST /api/health
+ * Trigger manual health check and cleanup
+ */
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const isHealthy = await checkDatabaseHealth();
-    return new NextResponse(null, { 
-      status: isHealthy ? 200 : 503,
-      headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
+    const body = await request.json().catch(() => ({}));
+    const { action, service } = body;
+    
+    const monitor = getHealthMonitor();
+    
+    switch (action) {
+      case 'check':
+        // Force fresh health check
+        healthCache = null;
+        const health = await monitor.checkHealth();
+        await monitor.storeHealthMetrics(health);
+        
+        return NextResponse.json({
+          message: 'Health check completed',
+          status: health.overall,
+          timestamp: health.timestamp
+        });
+        
+      case 'cleanup':
+        // Clean up old health records
+        const retentionDays = body.retentionDays || 30;
+        await monitor.cleanupHealthHistory(retentionDays);
+        
+        return NextResponse.json({
+          message: `Health history cleaned up (${retentionDays} days retention)`
+        });
+        
+      case 'history':
+        // Get health history
+        const hours = body.hours || 24;
+        const history = await monitor.getHealthHistory(service, hours);
+        
+        return NextResponse.json({
+          service: service || 'all',
+          hours,
+          records: history.length,
+          data: history
+        });
+        
+      default:
+        return NextResponse.json(
+          { error: 'Invalid action. Use: check, cleanup, or history' },
+          { status: 400 }
+        );
+    }
+    
+  } catch (error) {
+    console.error('Health check POST failed:', error);
+    
+    return NextResponse.json(
+      {
+        error: 'Health check operation failed',
+        message: error instanceof Error ? error.message : String(error)
       },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * HEAD /api/health
+ * Quick health check (no body)
+ */
+export async function HEAD(): Promise<NextResponse> {
+  try {
+    // Use cached result if available
+    if (healthCache && (Date.now() - healthCache.timestamp) < CACHE_TTL) {
+      return new NextResponse(null, { 
+        status: healthCache.data.overall === 'healthy' ? 200 : 503,
+        headers: {
+          'Cache-Control': 'public, max-age=10',
+          'X-Health-Cache': 'hit'
+        }
+      });
+    }
+
+    const monitor = getHealthMonitor();
+    const health = await monitor.checkHealth();
+    
+    return new NextResponse(null, { 
+      status: health.overall === 'healthy' ? 200 : 503,
+      headers: {
+        'Cache-Control': 'public, max-age=10',
+        'X-Health-Status': health.overall
+      }
     });
   } catch {
     return new NextResponse(null, { 
       status: 503,
       headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
+        'Cache-Control': 'no-cache',
+        'X-Health-Status': 'unhealthy'
+      }
     });
   }
+}
+
+/**
+ * OPTIONS /api/health
+ * CORS preflight support
+ */
+export async function OPTIONS(): Promise<NextResponse> {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '86400'
+    }
+  });
 }
