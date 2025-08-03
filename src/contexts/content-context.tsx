@@ -117,7 +117,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       dispatch({ type: 'CLEAR_HISTORY' });
     },
 
-    copyToClipboard: (content: any) => {
+    copyToClipboard: (content: unknown) => {
       dispatch({ type: 'SET_CLIPBOARD_CONTENT', payload: content });
     },
 

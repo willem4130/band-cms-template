@@ -317,7 +317,7 @@ clean_old_backups() {
     if [[ -d "$backup_root" ]]; then
         # Find and remove old backup files
         find "$backup_root" -name "*.tar.gz" -o -name "*.tar.xz" -o -name "*.enc" | while read -r backup_file; do
-            if [[ $(find "$backup_file" -mtime +$BACKUP_RETENTION_DAYS) ]]; then
+            if [[ $(find "$backup_file" -mtime +"$BACKUP_RETENTION_DAYS") ]]; then
                 rm -f "$backup_file"
                 log_info "Removed old backup: $(basename "$backup_file")"
             fi

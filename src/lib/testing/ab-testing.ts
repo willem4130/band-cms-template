@@ -852,7 +852,7 @@ export const abTest = {
     getABTestingManager().setFeatureFlag(key, value),
   isFeatureEnabled: (key: string) =>
     getABTestingManager().isFeatureEnabled(key),
-  getFeatureFlag: (key: string, defaultValue?: any) =>
+  getFeatureFlag: (key: string, defaultValue?: unknown) =>
     getABTestingManager().getFeatureFlag(key, defaultValue)
 };
 

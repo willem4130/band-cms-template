@@ -25,7 +25,7 @@ vi.mock('next/router', () => ({
       emit: vi.fn(),
     },
   }),
-  withRouter: (component: any) => component,
+  withRouter: (component: unknown) => component,
 }));
 
 // Mock Next.js navigation

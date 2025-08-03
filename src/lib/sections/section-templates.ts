@@ -456,7 +456,7 @@ export class SectionTemplateManager {
   /**
    * Validate template configuration
    */
-  static validateTemplate(template: any): {
+  static validateTemplate(template: unknown): {
     valid: boolean;
     errors: string[];
   } {

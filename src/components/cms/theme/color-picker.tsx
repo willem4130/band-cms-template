@@ -315,7 +315,7 @@ export function ColorPicker({ onColorSelect, selectedColors, className = "" }: C
             <span className="text-sm text-gray-400">Format:</span>
             <select
               value={colorFormat}
-              onChange={(e) => setColorFormat(e.target.value as any)}
+              onChange={(e) => setColorFormat(e.target.value as unknown)}
               className="px-3 py-1 bg-gray-900 border border-gray-700 rounded-md text-white text-sm"
             >
               <option value="hex">HEX</option>

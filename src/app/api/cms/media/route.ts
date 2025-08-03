@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const query = querySchema.parse(Object.fromEntries(searchParams));
 
-    const where: any = {
+    const where: unknown = {
       tenantId: query.tenantId,
     };
 

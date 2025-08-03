@@ -1,0 +1,15 @@
+
+> band-cms-template@1.0.0 dev
+> next dev --turbopack
+
+ ⚠ Port 3000 is in use by process 36633, using available port 3004 instead.
+   ▲ Next.js 15.4.5 (Turbopack)
+   - Local:        http://localhost:3004
+   - Network:      http://192.168.68.107:3004
+   - Environments: .env.local, .env
+   - Experiments (use with caution):
+     ✓ scrollRestoration
+
+ ✓ Starting...
+ ✓ Ready in 1007ms
+[?25h

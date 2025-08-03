@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
   Search,
   Bell,
   User,
@@ -12,12 +12,11 @@ import {
   ChevronRight,
   Globe,
   Eye,
-  Zap,
-  Save,
-  RefreshCw,
-  Maximize2
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+  Palette,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useTheme } from "@/components/layout/theme-provider";
+import { getAllThemes } from "@/lib/themes/theme-definitions";
 
 interface Breadcrumb {
   label: string;
@@ -43,31 +42,49 @@ export function CmsHeader({
   lastSaved,
   isPreviewMode = false,
   onTogglePreview,
-  className
+  className,
 }: CmsHeaderProps) {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [showThemeSelector, setShowThemeSelector] = useState(false);
+
+  const { themeId, setThemeId } = useTheme();
+  const availableThemes = getAllThemes();
 
   const notifications = [
-    { id: 1, message: "New comment on 'Summer Tour 2024'", time: "2 min ago", unread: true },
-    { id: 2, message: "Media upload completed", time: "5 min ago", unread: true },
-    { id: 3, message: "Theme customization saved", time: "1 hour ago", unread: false },
+    {
+      id: 1,
+      message: "New comment on 'Summer Tour 2024'",
+      time: "2 min ago",
+      unread: true,
+    },
+    {
+      id: 2,
+      message: "Media upload completed",
+      time: "5 min ago",
+      unread: true,
+    },
+    {
+      id: 3,
+      message: "Theme customization saved",
+      time: "1 hour ago",
+      unread: false,
+    },
   ];
 
-  const unreadCount = notifications.filter(n => n.unread).length;
+  const unreadCount = notifications.filter((n) => n.unread).length;
 
   return (
-    <header className={cn("cms-header fixed top-0 right-0 left-0 z-30", className)}>
+    <header
+      className={cn("cms-header fixed top-0 right-0 left-0 z-30", className)}
+    >
       <div className="flex items-center justify-between h-full px-6">
         {/* Left Section */}
         <div className="flex items-center space-x-4">
           {/* Mobile Menu Button */}
-          <button
-            onClick={onMenuClick}
-            className="md:hidden glass-button p-2"
-          >
+          <button onClick={onMenuClick} className="md:hidden glass-button p-2">
             <Menu className="w-5 h-5" />
           </button>
 
@@ -107,7 +124,9 @@ export function CmsHeader({
             <motion.div
               animate={{
                 scale: isSearchFocused ? 1.02 : 1,
-                borderColor: isSearchFocused ? 'var(--neon-primary)' : 'transparent'
+                borderColor: isSearchFocused
+                  ? "var(--neon-primary)"
+                  : "transparent",
               }}
               className="relative"
             >
@@ -163,7 +182,10 @@ export function CmsHeader({
                 <div className="flex items-center space-x-1">
                   <div className="w-2 h-2 bg-[var(--neon-green)] rounded-full neon-glow"></div>
                   <span className="text-[var(--text-secondary)]">
-                    Saved {lastSaved ? `${Math.floor((Date.now() - lastSaved.getTime()) / 60000)}m ago` : 'just now'}
+                    Saved{" "}
+                    {lastSaved
+                      ? `${Math.floor((Date.now() - lastSaved.getTime()) / 60000)}m ago`
+                      : "just now"}
                   </span>
                 </div>
               </motion.div>
@@ -175,13 +197,16 @@ export function CmsHeader({
             onClick={onTogglePreview}
             className={cn(
               "glass-button px-3 py-2 flex items-center space-x-2 text-sm",
-              isPreviewMode && "bg-[var(--neon-primary)]/20 border-[var(--neon-primary)]/40"
+              isPreviewMode &&
+                "bg-[var(--neon-primary)]/20 border-[var(--neon-primary)]/40",
             )}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
             <Eye className="w-4 h-4" />
-            <span className="hidden sm:inline">{isPreviewMode ? 'Exit Preview' : 'Preview'}</span>
+            <span className="hidden sm:inline">
+              {isPreviewMode ? "Exit Preview" : "Preview"}
+            </span>
           </motion.button>
 
           {/* Live Site */}
@@ -195,6 +220,70 @@ export function CmsHeader({
             <Globe className="w-4 h-4" />
             <span className="hidden sm:inline">Live Site</span>
           </motion.a>
+
+          {/* Theme Selector */}
+          <div className="relative">
+            <motion.button
+              onClick={() => setShowThemeSelector(!showThemeSelector)}
+              className="glass-button px-3 py-2 flex items-center space-x-2 text-sm"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <Palette className="w-4 h-4" />
+              <span className="hidden sm:inline">Theme</span>
+            </motion.button>
+
+            {/* Theme Dropdown */}
+            <AnimatePresence>
+              {showThemeSelector && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                  className="absolute right-0 top-full mt-2 w-64 glass-card p-4 z-50"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-semibold text-[var(--text-primary)]">
+                      Select Theme
+                    </h3>
+                  </div>
+
+                  <div className="space-y-2 max-h-64 overflow-y-auto cms-scrollbar">
+                    {availableThemes.map((theme) => (
+                      <motion.button
+                        key={theme.id}
+                        onClick={() => {
+                          setThemeId(theme.id);
+                          setShowThemeSelector(false);
+                        }}
+                        className={cn(
+                          "w-full text-left p-3 rounded-lg border transition-colors",
+                          themeId === theme.id
+                            ? "bg-[var(--neon-primary)]/20 border-[var(--neon-primary)]/40"
+                            : "bg-white/2 border-white/10 hover:bg-white/5",
+                        )}
+                        whileHover={{ scale: 1.02 }}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-[var(--text-primary)]">
+                              {theme.name}
+                            </p>
+                            <p className="text-xs text-[var(--text-tertiary)]">
+                              {theme.genre} • {theme.marketSegment}
+                            </p>
+                          </div>
+                          {themeId === theme.id && (
+                            <div className="w-2 h-2 bg-[var(--neon-primary)] rounded-full"></div>
+                          )}
+                        </div>
+                      </motion.button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           {/* Notifications */}
           <div className="relative">
@@ -226,23 +315,25 @@ export function CmsHeader({
                   className="absolute right-0 top-full mt-2 w-80 glass-card p-4 z-50"
                 >
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-[var(--text-primary)]">Notifications</h3>
+                    <h3 className="font-semibold text-[var(--text-primary)]">
+                      Notifications
+                    </h3>
                     {unreadCount > 0 && (
                       <button className="text-xs text-[var(--neon-primary)] hover:underline">
                         Mark all read
                       </button>
                     )}
                   </div>
-                  
+
                   <div className="space-y-3 max-h-64 overflow-y-auto cms-scrollbar">
                     {notifications.map((notification) => (
                       <motion.div
                         key={notification.id}
                         className={cn(
                           "p-3 rounded-lg border transition-colors cursor-pointer",
-                          notification.unread 
-                            ? "bg-[var(--neon-primary)]/5 border-[var(--neon-primary)]/20" 
-                            : "bg-white/2 border-white/10 hover:bg-white/5"
+                          notification.unread
+                            ? "bg-[var(--neon-primary)]/5 border-[var(--neon-primary)]/20"
+                            : "bg-white/2 border-white/10 hover:bg-white/5",
                         )}
                         whileHover={{ scale: 1.02 }}
                       >
@@ -277,7 +368,9 @@ export function CmsHeader({
               <div className="w-8 h-8 bg-gradient-to-br from-[var(--neon-primary)] to-[var(--neon-blue)] rounded-full flex items-center justify-center">
                 <User className="w-4 h-4 text-black" />
               </div>
-              <span className="hidden sm:block text-sm text-[var(--text-primary)]">Admin</span>
+              <span className="hidden sm:block text-sm text-[var(--text-primary)]">
+                Admin
+              </span>
             </motion.button>
 
             {/* User Menu Dropdown */}
@@ -290,10 +383,14 @@ export function CmsHeader({
                   className="absolute right-0 top-full mt-2 w-48 glass-card p-2 z-50"
                 >
                   <div className="px-3 py-2 border-b border-white/10 mb-2">
-                    <p className="text-sm font-medium text-[var(--text-primary)]">Admin User</p>
-                    <p className="text-xs text-[var(--text-tertiary)]">admin@bandsite.com</p>
+                    <p className="text-sm font-medium text-[var(--text-primary)]">
+                      Admin User
+                    </p>
+                    <p className="text-xs text-[var(--text-tertiary)]">
+                      admin@bandsite.com
+                    </p>
                   </div>
-                  
+
                   <div className="space-y-1">
                     <motion.button
                       className="w-full flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-sm"
@@ -302,7 +399,7 @@ export function CmsHeader({
                       <User className="w-4 h-4" />
                       <span>Profile</span>
                     </motion.button>
-                    
+
                     <motion.button
                       className="w-full flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-sm"
                       whileHover={{ x: 4 }}
@@ -310,9 +407,9 @@ export function CmsHeader({
                       <Settings className="w-4 h-4" />
                       <span>Settings</span>
                     </motion.button>
-                    
+
                     <div className="border-t border-white/10 my-2"></div>
-                    
+
                     <motion.button
                       className="w-full flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-[var(--neon-red)]/10 hover:text-[var(--neon-red)] transition-colors text-sm"
                       whileHover={{ x: 4 }}
@@ -333,7 +430,7 @@ export function CmsHeader({
         {isSearchFocused && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="md:hidden border-t border-white/10 p-4"
           >

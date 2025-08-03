@@ -630,7 +630,7 @@ export class HealthMonitor {
     
     const params = service ? [service, since] : [since];
     
-    return await this.prisma.$queryRawUnsafe(query, ...params) as any[];
+    return await this.prisma.$queryRawUnsafe(query, ...params) as unknown[];
   }
 
   /**

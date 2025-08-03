@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
         tenantId: tenant.id,
         isActive: validatedData.isActive ?? true,
         version: 1
-      } as any
+      } as unknown
     });
 
     return NextResponse.json({

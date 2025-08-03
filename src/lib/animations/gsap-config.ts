@@ -592,7 +592,7 @@ export const scrollAnimations = {
         
         gsap.set(element, { opacity: 1 }); // Prevent flash
         
-        const tween: any = gsap.fromTo(element, animation.from, {
+        const tween: unknown = gsap.fromTo(element, animation.from, {
           ...animation.to,
           scrollTrigger: {
             trigger: element,

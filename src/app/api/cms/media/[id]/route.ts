@@ -278,7 +278,7 @@ export async function PATCH(
 
     // Allow only specific quick updates
     const allowedFields = ['alt', 'caption', 'folder'];
-    const updateData: any = {};
+    const updateData: unknown = {};
 
     for (const [key, value] of Object.entries(body)) {
       if (allowedFields.includes(key)) {

@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<Props, State> {
     }
   };
 
-  private reportError = async (errorDetails: any) => {
+  private reportError = async (errorDetails: unknown) => {
     try {
       // Send to your error reporting service (e.g., Sentry, LogRocket, etc.)
       await fetch('/api/errors', {

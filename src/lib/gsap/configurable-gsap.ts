@@ -413,7 +413,7 @@ export class ConfigurableGSAP {
     const hasWebGL = !!gl;
     
     const cores = navigator.hardwareConcurrency || 2;
-    const memory = (navigator as any).deviceMemory || 2;
+    const memory = (navigator as unknown).deviceMemory || 2;
     
     const supportedFeatures: string[] = [];
     if (hasWebGL) supportedFeatures.push('webgl');

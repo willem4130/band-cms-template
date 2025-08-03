@@ -15,7 +15,7 @@ export interface AuthenticatedUser {
   tenantAccess: {
     tenantId: string;
     role: 'OWNER' | 'ADMIN' | 'EDITOR' | 'MEMBER' | 'VIEWER';
-    permissions?: any;
+    permissions?: unknown;
   }[];
 }
 

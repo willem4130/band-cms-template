@@ -75,9 +75,9 @@ export function CMSLayout() {
       <div className="relative z-10 flex h-screen">
         {/* Sidebar */}
         <motion.aside
-          initial={{ x: -300 }}
+          initial={{ x: 0 }}
           animate={{ 
-            x: sidebarCollapsed ? -250 : 0,
+            x: sidebarCollapsed ? -220 : 0,
             width: sidebarCollapsed ? 60 : 280
           }}
           transition={{ 
@@ -94,7 +94,7 @@ export function CMSLayout() {
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Header */}
           <motion.header
-            initial={{ y: -100 }}
+            initial={{ y: 0 }}
             animate={{ y: 0 }}
             transition={{ 
               type: "spring", 
@@ -111,7 +111,7 @@ export function CMSLayout() {
           <div className="flex-1 flex overflow-hidden">
             {/* Main Content */}
             <motion.main
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 1, y: 0 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ 
                 duration: 0.5,

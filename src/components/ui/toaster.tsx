@@ -107,7 +107,7 @@ export function Toaster() {
   return (
     <div className="fixed top-4 right-4 z-[9999] space-y-2 pointer-events-none">
       <AnimatePresence mode="popLayout">
-        {state.notifications.map((notification: any) => (
+        {state.notifications.map((notification: unknown) => (
           <div key={notification.id} className="pointer-events-auto">
             <Toast
               notification={notification}

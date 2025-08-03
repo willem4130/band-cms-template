@@ -324,7 +324,7 @@ export function NeonVoltageHero({
             }}
           >
             Experience the electrifying fusion of vintage synthesizers and cutting-edge production. 
-            Join the digital revolution that's redefining electronic music.
+            Join the digital revolution that&apos;s redefining electronic music.
           </p>
 
           {/* Current Album/Tour Info */}

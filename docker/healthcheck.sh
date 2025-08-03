@@ -61,12 +61,12 @@ check_basic_connectivity() {
     log "Performing basic connectivity check on ${url}"
     
     if command -v wget >/dev/null 2>&1; then
-        if wget --quiet --timeout=${TIMEOUT} --tries=1 --spider "${url}" >/dev/null 2>&1; then
+        if wget --quiet --timeout="${TIMEOUT}" --tries=1 --spider "${url}" >/dev/null 2>&1; then
             log "${GREEN}Basic connectivity check passed${NC}"
             return 0
         fi
     elif command -v curl >/dev/null 2>&1; then
-        if curl --silent --fail --max-time ${TIMEOUT} "${url}" >/dev/null 2>&1; then
+        if curl --silent --fail --max-time "${TIMEOUT}" "${url}" >/dev/null 2>&1; then
             log "${GREEN}Basic connectivity check passed${NC}"
             return 0
         fi
@@ -97,7 +97,7 @@ check_database() {
 # Memory usage check
 check_memory() {
     if [ "${CHECK_MEMORY:-false}" = "true" ]; then
-        local memory_threshold=${MEMORY_THRESHOLD:-90}
+        local memory_threshold="${MEMORY_THRESHOLD:-90}"
         local memory_usage
         
         # Get memory usage percentage
@@ -118,7 +118,7 @@ check_memory() {
 # Disk space check
 check_disk() {
     if [ "${CHECK_DISK:-false}" = "true" ]; then
-        local disk_threshold=${DISK_THRESHOLD:-90}
+        local disk_threshold="${DISK_THRESHOLD:-90}"
         local disk_usage
         
         # Get disk usage percentage for root filesystem

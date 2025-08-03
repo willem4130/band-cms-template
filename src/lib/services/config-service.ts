@@ -160,7 +160,7 @@ export class ConfigurationService {
     this.baseUrl = baseUrl;
   }
 
-  private async apiCall<T = any>(
+  private async apiCall<T = unknown>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {

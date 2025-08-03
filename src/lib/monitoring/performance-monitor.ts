@@ -563,7 +563,7 @@ export const getPerformanceStats = (metricType: string, timeRangeMs?: number) =>
 };
 
 // API timing middleware
-export const withPerformanceTracking = <T extends any[], R>(
+export const withPerformanceTracking =unknown extends any[], R>(
   fn: (...args: T) => Promise<R>,
   metricType: string = 'api_response_time'
 ) => {

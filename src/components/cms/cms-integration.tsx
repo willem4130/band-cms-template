@@ -101,32 +101,25 @@ export function CMSIntegration({
 
       contextFunctionsRef.current.setLoading(true);
 
-      // Check system health - TEMPORARILY DISABLED to prevent infinite loop
-      // const isHealthy = await performHealthCheck();
-      
-      // if (!isHealthy) {
-      //   contextFunctionsRef.current.addNotification({
-      //     type: 'warning',
-      //     title: 'System Warning',
-      //     message: 'Some system components may not be functioning optimally.',
-      //   });
-      // }
+      // REMOVED: Health check that was causing infinite loop
+      // Health checks should be done via separate monitoring, not during initialization
 
       // Load initial data if provided - using ref to avoid dependency issues
       if (initialDataRef.current) {
         await loadInitialData(initialDataRef.current);
       }
 
-      // Setup keyboard shortcuts
-      setupKeyboardShortcuts();
+      // Setup keyboard shortcuts (run once)
+      if (!window.__cmsKeyboardSetup) {
+        setupKeyboardShortcuts();
+        window.__cmsKeyboardSetup = true;
+      }
 
-      // Setup auto-save
-      setupAutoSave();
-
-      // Setup analytics tracking - temporarily disabled for BigInt fix
-      // if (clientConfig.features.analytics) {
-      //   setupAnalyticsTracking(tenantId);
-      // }
+      // Setup auto-save (run once)
+      if (!window.__cmsAutoSaveSetup) {
+        setupAutoSave();
+        window.__cmsAutoSaveSetup = true;
+      }
 
       contextFunctionsRef.current.addNotification({
         type: 'success',

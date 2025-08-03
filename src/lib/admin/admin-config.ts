@@ -36,7 +36,7 @@ export interface ConfigurationUpdate {
   type: 'animation' | 'effect' | 'preset' | 'performance';
   target: string;
   property: string;
-  value: any;
+  value: unknown;
   timestamp: number;
   preview?: boolean;
 }
